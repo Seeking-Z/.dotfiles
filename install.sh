@@ -70,6 +70,22 @@ for file in "${home_files[@]}"; do
 done
 
 
+# Codex configuration
+codex_configs=(
+    "config.toml"
+    "AGENTS.md"
+    "agents"
+)
+
+for config in "${codex_configs[@]}"; do
+    link "$dotfiles/.codex/$config" "$HOME/.codex/$config"
+done
+
+
+# Agent skills
+link "$dotfiles/.agents" "$HOME/.agents"
+
+
 # XDG config files
 config_files=(
     "electron-flags.conf"

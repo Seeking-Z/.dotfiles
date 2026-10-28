@@ -11,6 +11,7 @@
 | [`.gitconfig`](.gitconfig)、[`.ssh/config`](.ssh/config) | Git 与 SSH 客户端配置；部署前请检查其中的个人和主机相关设置 |
 | [`.config/hypr/`](.config/hypr/) | Hyprland 配置，按 Lua 文件拆分为输入、快捷键、窗口规则、外观、程序和启动项等部分 |
 | [`.config/waybar/`](.config/waybar/)、[`.config/swaync/`](.config/swaync/)、[`.config/rofi/`](.config/rofi/) | 状态栏、通知中心和应用启动器 |
+| [`.config/waypaper/`](.config/waypaper/) | Waypaper 设置及各屏幕的壁纸分配 |
 | [`.config/kitty/`](.config/kitty/)、[`.config/nvim/`](.config/nvim/)、[`.config/zathura/`](.config/zathura/) | 终端、Neovim 和文档阅读器配置 |
 | [`.config/fcitx5/`](.config/fcitx5/)、[`.config/fontconfig/`](.config/fontconfig/)、[`.config/aria2/`](.config/aria2/) | 输入法、字体和下载器配置 |
 | [`.config/systemd/user/ssh-agent.service`](.config/systemd/user/ssh-agent.service) | 用户级 SSH agent 服务 |
@@ -139,6 +140,20 @@
 - [`.local/bin/scripts/update-packages.sh`](.local/bin/scripts/update-packages.sh) 根据当前已安装的软件包更新清单。运行后应检查清单差异，再决定是否保留。
 
 包管理脚本与配置部署脚本彼此独立；只需要部署配置时，不必运行包安装脚本。
+
+## 双屏壁纸与热插拔
+
+Waypaper 的 [config.ini](.config/waypaper/config.ini) 由仓库管理，`install.sh` 将 `~/.config/waypaper` 链接到仓库目录。当前 `use_xdg_state = False`，因此在界面中更换壁纸、音量等设置会直接修改仓库配置。壁纸文件仍由本机 Steam Workshop 提供，不随 dotfiles 复制；其他机器需先准备对应壁纸，并核对屏幕名称。缓存和迁移前的配置备份保留在仓库外。
+
+Hyprland 的 [wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录、屏幕接入或拔出后等待 1 秒，合并连续事件，再调用 [恢复脚本](.local/bin/scripts/restore-wallpaper.py)。脚本读取 Waypaper 保存的设置；使用 `linux-wallpaperengine` 时，清理旧渲染实例，为当前连接的每块屏幕分别恢复壁纸，不改写拔出屏幕的保存记录。明确指定屏幕的壁纸优先于 `All`。
+
+当前实现复用 Waypaper 2.9 的 Python 配置与后端接口；升级 Waypaper 后若恢复报错，应检查这两个接口。手动恢复可在桌面终端执行 `python3 ~/.local/bin/scripts/restore-wallpaper.py`。诊断屏幕识别使用 `hyprctl monitors -j`，检查重复壁纸图层使用 `hyprctl layers -j`。
+
+两屏使用不同壁纸时，在 Waypaper 中分别选择 `eDP-1`（内屏）和 `HDMI-A-1`（副屏）再选壁纸；选择 `All` 会重新保存共用壁纸。如果窗口保留了拔插前的屏幕列表，关闭后从当前桌面重新打开。验收时检查单屏、重接双屏及连续拔插后各屏只有一个壁纸图层，且副屏保留原分配。
+
+2026-10-28 修复验证：Waypaper 2.9、Hyprland 0.56.2 下，双屏分别运行一个壁纸实例，用户确认闪烁消失、壁纸不同；模拟单屏/重接映射和真实定时器的连续事件合并、第二次触发均通过。尚未现场验证物理拔插。纳入 dotfiles 时原配置目录备份为 `~/.config/waypaper.bak`，其中 `config.ini.before-dual-monitor-fix` 是此前修复壁纸前的备份。
+
+回退自动恢复时，移除 `hyprland.lua` 中的 `wallpaper` 模块项，并在 `autostart.lua` 的启动回调恢复 `hl.exec_cmd("waypaper --restore")`，然后重载 Hyprland 配置。
 
 ## 首次启动行为
 

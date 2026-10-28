@@ -106,6 +106,7 @@ configs=(
     "nvim"
     "swaync"
     "waybar"
+    "waypaper"
     "rofi"
     "zathura"
     "aria2"

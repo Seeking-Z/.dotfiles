@@ -4,6 +4,7 @@ local modules = {
 	"monitors",
 	"my_programs",
 	"autostart",
+	"wallpaper",
 	"environment_variables",
 	"permissions",
 	"look_and_feel",

@@ -1,46 +1,10 @@
-
+#!/usr/bin/env bash
 
 set -e
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib/install-links.sh"
+
 dotfiles="$HOME/.dotfiles"
-
-
-backup() {
-    local target="$1"
-
-    if [ -e "$target" ] && [ ! -L "$target" ]; then
-        mv "$target" "$target.bak"
-        echo "Backup: $target -> $target.bak"
-    fi
-}
-
-
-link() {
-    local source="$1"
-    local target="$2"
-
-    if [ ! -e "$source" ]; then
-        echo "Source not found: $source"
-        return 1
-    fi
-
-    if [ -L "$target" ]; then
-        if [ "$(readlink "$target")" = "$source" ]; then
-            echo "Already linked: $target"
-            return
-        else
-            echo "Wrong link found: $target"
-            rm "$target"
-        fi
-    fi
-
-    backup "$target"
-
-    mkdir -p "$(dirname "$target")"
-
-    ln -s "$source" "$target"
-    echo "Linked: $target -> $source"
-}
 
 
 if [ "$EUID" -eq 0 ]; then
@@ -53,6 +17,11 @@ if [ ! -d "$dotfiles" ]; then
     echo "Dotfiles directory not found: $dotfiles"
     exit 1
 fi
+
+echo "Starting dotfiles configuration deployment."
+echo "Scope: config links, SSH permissions, user systemd units, pacman hooks and an optional v2rayN link."
+echo "Software packages and PAM authentication configuration are separate steps; this script will not install them."
+echo
 
 
 # Home files
@@ -141,16 +110,6 @@ chmod 700 "$HOME/.ssh"
 chmod 600 "$HOME/.ssh/config"
 
 
-# Packages
-# package_script="$dotfiles/.local/bin/scripts/install-packages.sh"
-# 
-# if [ -f "$package_script" ]; then
-#     echo "Start to install packages..."
-# 
-#     "$package_script"
-# fi
-
-
 # v2rayn-bin symlink to /usr/bin
 v2rayn_src="/opt/v2rayn-bin/v2rayN"
 v2rayn_dst="/usr/bin/v2rayn"
@@ -189,29 +148,14 @@ fi
 
 
 
-# pam
-pam_dir="$dotfiles/system/pam.d"
-pam_dst="/etc/pam.d"
-
-if [ -d "$pam_dir" ]; then
-    echo "Installing pam files..."
-
-    sudo mkdir -p "$pam_dst"
-
-    for file in "$pam_dir"/*; do
-        [ -f "$file" ] || continue
-
-        file_name="$(basename "$file")"
-
-        echo "Installing: $file_name"
-
-        sed \
-            -e "s|__USER__|$USER|g" \
-            -e "s|__HOME__|$HOME|g" \
-            "$file" | sudo tee "$pam_dst/$file_name" > /dev/null
-    done
-fi
-
-
-
-echo "Done."
+echo
+echo "Configuration deployment completed."
+echo "Software packages: not installed by this script."
+echo "  Separate installer:"
+printf '    bash %q\n' "$dotfiles/.local/bin/scripts/install-packages.sh"
+echo "Neovim tools and parsers: not initialized by this script."
+printf '  First-run setup instructions: %s\n' "$dotfiles/README.md (Neovim 首次初始化)"
+echo "PAM authentication configuration: not deployed; this script did not change /etc/pam.d/system-auth."
+echo "  Review PAM differences (read-only):"
+printf '    python3 %q check\n' "$dotfiles/system/install-pam.py"
+printf '  PAM application and recovery instructions: %s\n' "$dotfiles/docs/pam-deployment.md"

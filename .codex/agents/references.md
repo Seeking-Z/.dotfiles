@@ -1,31 +1,46 @@
-# 工程规范的参考依据
+# 规范依据与维护说明
 
-本文件保存制定规范时实际查阅的一手资料及采用理由，供复查和后续维护。具体义务以本地规范正文为准；外部资料的全部流程、工具或组织要求不自动成为个人要求。在线内容和工具行为可能变化，项目采用时核实适用版本。
+本文件供核查来源，不增加正文未规定的义务。历史资料保留原记录的版本，本次精简未重新核验其全部内容；采用具体技术结论时仍须核实当前适用版本。
 
-## 用户要求与实现方式
+## 保留的个人偏好
 
-| 要求 | 本规范中的落实 |
+| 原有要求 | 当前归属 |
 | --- | --- |
-| 持续划分到不能再划分，允许一文件一类 | [`基本原则`](principles.md) 定义最小有意义职责及停止条件；[`实现规范`](engineering/implementation.md) 默认独立公开类或组件独立文件，并说明内聚性和语言约束下的例外。 |
-| 最小化，测试先通过最小测试 | [`基本原则`](principles.md) 限定范围、实现、资源和实验；[`测试规范`](testing.md) 从最小有效验证扩展到必要的完整验收范围。 |
-| 新项目逐项与用户校对细节，并存档给后续 agents | [`需求入口`](requirements.md) 规定核对与实施门槛，[`需求核对`](requirements/discovery.md) 覆盖适用细节，[`项目记录`](requirements/project-records.md) 保存需求、确认、决定、验收与接续状态。 |
-| 查证并纳入合理的工程做法 | 以下资料用于形成可验证、可维护的默认做法；本地规范中的具体取舍由本次任务授权，后续项目仍按其范围与约束裁剪。 |
+| 持续拆分到最小有意义职责，允许一文件一类，并保留停止条件 | [个人规范](../AGENTS.md)的实现与操作 |
+| 最小化实现、实验及影响，先通过最小有效检查再覆盖必要验收 | [个人规范](../AGENTS.md)的实现与验证 |
+| 新项目逐项核对实质细节，确认或明确委托后实施，并存档供后续 agents 恢复 | [需求与项目记录](requirements.md) |
+| 根据事实采用合理工程做法，避免无依据的复杂结构 | [工程专题](engineering.md) |
 
-## 已查阅资料
+## 2026-10-29 精简决定
 
-| 来源与版本 | 支持的判断 | 对应模块 |
-| --- | --- | --- |
-| [NASA Systems Engineering Handbook，Appendix C–E](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)（在线版） | 需求应明确、可验证、有可追溯依据；记录未决项和假设，并把需求连接到验证证据。借鉴需求质量标准，不引入航天项目的整套组织流程。 | 需求与项目记录 |
-| [Google Engineering Practices：Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html)（在线维护版） | 变更应小且自包含，保留理解和验证所需的上下文；以完整职责判断大小，不套用行数阈值。 | 基本原则、工作流、交付 |
-| [Google Engineering Practices：What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html)（在线维护版） | 从设计、复杂度、正确性、测试和文档审查改动；避免为假想需求泛化，测试应能检出错误。 | 工程、测试与交付 |
-| [Google Testing Blog：Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)（2010 年 12 月） | 测试范围、隔离与资源依赖应明确，不同规模承担不同验证责任。采用分层和隔离思路，不采用文章中的旧运行时实现或固定时间阈值。 | 测试 |
-| [Michael Nygard：Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)（2011-11-15） | 用简短、可持续更新的记录保存重要选择的背景、决定、状态和后果，保留替代关系。 | 项目记录与设计 |
-| [NIST SP 800-218：SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)（2022 年 2 月） | 将安全纳入开发生命周期，关注软件保护、发布和漏洞根因反馈；采用与项目风险相称的实践。 | 安全与交付 |
-| [OWASP ASVS 5.0.0](https://asvs.owasp.org/)（2025-05-30） | Web 应用安全要求可以作为具体、可验证的控制项。按实际攻击面选取，不声称遵循本规范便取得认证或覆盖全部安全风险。 | 需求、安全与测试 |
-| [W3C WAI：Accessibility Principles](https://www.w3.org/WAI/fundamentals/accessibility-principles/) 与 [ARIA APG：Read Me First](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/)（在线版） | 交互需可感知、可操作并表达正确语义；ARIA 声明本身不会提供完整交互。按目标平台验证实际可访问性。 | 用户交互与测试 |
+用户要求判断规范是否过多，随后明确授权直接按最佳判断修改。此次将通用规则集中，缩窄专题触发，保留上述个人偏好。
 
-## 后续查证
+| 原内容 | 处理及理由 |
+| --- | --- |
+| workflow、principles、execution、testing | 常用决策、操作边界和验证标准并入个人入口；移除重复声明、通用测试分类及方法示例，不再强制单独全文读取。 |
+| requirements 及 discovery、project-records | 合并为需求与项目记录；保留确认门槛、14 个核对维度及恢复依据，长模板改为必要字段。 |
+| engineering 及 design、implementation、security、user-experience | 合并为工程专题；常用原则上移入口，保留契约、状态、安全和交互的具体约束，移除重复实现指导。 |
+| delivery | 普通差异审查上移入口；保留构建、发布、迁移和运维要求，仅相关任务读取。 |
+| module-maintenance 及 modules、rules | 合并为规范维护；以唯一正文、语义迁移和引用验证代替两套近似操作清单。 |
 
-- 对会影响实现的事实优先查项目材料、适用版本的官方文档或最小实验。记录结论和适用条件，区分来源陈述与本地设计取舍。
-- 引入或修订参考依据时，更新具体受影响的规则和来源，避免只增加链接而不解决实际问题。来源失效或相互冲突时核实证据，不能据链接存在就认为规则正确。
-- 文档和场景审查验证的是规范文本的可执行性；未来 agent 是否实际遵循仍需结合真实项目观察，再对有证据的问题修正。
+这是对阅读方式和规则详略的调整，不声称逐句等价。常用要求由多份全文改为单一入口，专题按实际任务触发；不把删去的工程教材条目视为允许忽略项目质量要求。后续只针对真实、反复出现的问题补规则，避免重新堆积全文必读链。
+
+## 本次核查的官方资料
+
+- [AGENTS.md 加载规则](https://learn.chatgpt.com/docs/agent-configuration/agents-md)：区分全局指令和沿项目路径发现的指令；普通模块链接不是自动递归加载机制。本地模块阅读量由入口要求决定，不能把全部 Markdown 字节相加当作启动注入量。
+- [Codex 最佳实践](https://learn.chatgpt.com/guides/best-practices)：全局保存个人默认，项目保存具体约定；主文件简短、准确，详细流程按任务引用。此次合并数量是针对现有内容的判断，不是官方文件数量或行数限制。
+
+## 历史工程参考
+
+| 来源与原记录版本 | 保留的设计理由 |
+| --- | --- |
+| [NASA Systems Engineering Handbook，Appendix C–E](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)（在线版） | 需求可验证，并能追溯到验收依据；不引入整套航天流程。 |
+| [Google：Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html)（在线版） | 小而自包含的变更，不用行数代替职责判断。 |
+| [Google：Code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html)（在线版） | 核对设计、正确性、复杂度、测试与文档。 |
+| [Google：Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)（2010-12） | 按验证范围和资源依赖分层，不套固定时间阈值。 |
+| [Michael Nygard：Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)（2011-11-15） | 保存重要决定的背景、取舍、状态与替代关系。 |
+| [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)（2022-02） | 按风险处理开发、发布和漏洞根因。 |
+| [OWASP ASVS 5.0.0](https://asvs.owasp.org/)（2025-05-30） | 按实际攻击面选择可验证控制，不声称覆盖或认证。 |
+| [W3C 可访问性原则](https://www.w3.org/WAI/fundamentals/accessibility-principles/)及 [ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/)（在线版） | 验证实际语义与交互，不以 ARIA 标记代替行为。 |
+
+文本及场景审查只能证明规范表达和导航可用；未来会话的遵循效果仍需在实际任务中观察。

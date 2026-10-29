@@ -211,7 +211,11 @@ Hyprland 的 [wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录、
 
 ## 首次启动行为
 
-部分配置会在首次启动时下载或安装其依赖：Zsh 配置可安装 Oh My Zsh，Neovim 配置会获取 lazy.nvim 及其插件，tmux 配置可安装 TPM 及插件。这些操作需要网络，并会写入用户目录。相关配置和脚本应在使用前按需检查。
+部署配置后，首次启动交互式 Zsh 并加载 [`.zshrc`](.zshrc) 时，如果 `~/.oh-my-zsh/oh-my-zsh.sh` 不存在，会自动下载并运行 Oh My Zsh 安装器，无需提前手动安装 Oh My Zsh。已有安装会直接加载。自动安装需要系统已具备 `git`、`curl` 且网络可用；安装时保留现有 `.zshrc`，不更改默认 Shell。失败会显示错误，排除原因后再次启动 Zsh 即会重试。
+
+[`.zshenv`](.zshenv) 默认设置了本地 `127.0.0.1:10808` 代理。新机器应先启动对应代理，或按实际网络修改代理配置，否则自动下载可能失败。
+
+Neovim 配置会获取 lazy.nvim 及其插件，tmux 配置可安装 TPM 及插件。这些操作需要网络，并会写入用户目录；Neovim 的其余初始化步骤见上文“Neovim 首次初始化”。
 
 ## 修改规范
 

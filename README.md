@@ -15,12 +15,16 @@
 | [`.config/kitty/`](.config/kitty/)、[`.config/nvim/`](.config/nvim/)、[`.config/zathura/`](.config/zathura/) | 终端、Neovim 和文档阅读器配置 |
 | [`.config/fcitx5/`](.config/fcitx5/)、[`.config/fontconfig/`](.config/fontconfig/)、[`.config/aria2/`](.config/aria2/) | 输入法、字体和下载器配置 |
 | [`.config/systemd/user/ssh-agent.service`](.config/systemd/user/ssh-agent.service) | 用户级 SSH agent 服务 |
-| [`.local/bin/scripts/`](.local/bin/scripts/) | 包安装、包清单更新、翻译和电源模式脚本 |
+| [`.local/bin/scripts/`](.local/bin/scripts/) | 包清单更新、翻译、壁纸恢复和电源模式脚本 |
 | [`packages/`](packages/) | pacman 与 AUR 软件包清单 |
 | [`system/`](system/) | pacman hook 和 PAM 等系统级配置文件 |
 | [`.oh-my-zsh/custom/`](.oh-my-zsh/custom/) | Oh My Zsh 自定义目录中的示例扩展 |
 | [`.codex/agents/`](.codex/agents/) 与 [`.codex/AGENTS.md`](.codex/AGENTS.md) | Codex 个人规范模块及查阅入口 |
 | [`install.sh`](install.sh) | 将仓库中的配置链接或复制到用户目录及系统位置的部署脚本 |
+| [`install-packages.sh`](install-packages.sh) | 按软件包清单安装依赖 |
+| [`install-pam.py`](install-pam.py) | 独立检查、部署和恢复 PAM 配置 |
+| [`lib/`](lib/) | 安装脚本使用的辅助函数 |
+| [`docs/`](docs/) | 长期使用与恢复说明 |
 | [`LICENSE`](LICENSE) | 仓库许可 |
 
 [`electron-flags.conf`](.config/electron-flags.conf) 和 [`user-dirs.dirs`](.config/user-dirs.dirs) 也是用户应用配置的一部分。
@@ -125,7 +129,17 @@
 
 部署前先阅读 [`install.sh`](install.sh)，并确认脚本中的目标路径和操作适用于当前机器。脚本会建立配置链接：已正确链接的目标直接跳过；普通文件或目录仅在同名 `.bak` 不存在时备份一次。如果 `.bak` 已存在（包括悬空链接），脚本报错停止，保留目标和备份，由你决定合并或清理后再运行。遇到指向错误位置的符号链接时仍会删除并重建。脚本还会启用用户级 `ssh-agent` 服务，并可能通过 `sudo` 安装 pacman hook 或创建系统链接。
 
-确认这些操作符合预期后，从仓库根目录运行：
+安装入口统一放在仓库根目录。仓库应位于 `$HOME/.dotfiles`；配置和软件包安装脚本沿用这个位置。按需要分别执行：
+
+| 命令 | 用途 |
+| --- | --- |
+| `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
+| `./install.sh` | 部署配置链接及系统集成 |
+| `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
+
+软件包安装入口已从 `.local/bin/scripts/` 移至根目录，日常包清单更新脚本仍在原目录。
+
+确认这些操作符合预期后，从仓库根目录运行配置部署：
 
 ```sh
 ./install.sh
@@ -151,23 +165,15 @@ Git 管理仓库内已提交配置的历史；这份 `.bak` 用于保留安装�
 **普通安装不再写入 PAM。** 需要部署仓库的认证配置时，先运行只读检查：
 
 ```sh
-python3 system/install-pam.py check
+python3 install-pam.py check
 ```
 
 独立入口限定操作 `/etc/pam.d/system-auth`，显式应用需要传入检查结果中的两个指纹；备份、应用和恢复步骤见 [PAM 部署说明](docs/pam-deployment.md)。
 
-修复的隔离回归检查：
-
-```sh
-python3 -B -m unittest discover -s tests -v
-```
-
-测试在临时目录运行，不需要 sudo，不读取真实剪贴板，不写入系统 PAM，也不执行真实包安装。Neovim 离线检查使用本机与锁文件一致的插件；缺少运行依赖会明确跳过。修复依据与状态见 [审查报告](DOTFILES_REVIEW.md)、[P1 修复计划](DOTFILES_P1_PLAN.md)和 [剩余问题方案](DOTFILES_REMAINING_PLAN.md)。
-
 ## 软件包清单
 
 - [`packages/pacman.txt`](packages/pacman.txt) 和 [`packages/aur.txt`](packages/aur.txt) 分别记录显式安装的同步仓库包和外国包；后者可能包含本地构建包，不能保证每一项都能从 AUR 获取。
-- [`.local/bin/scripts/install-packages.sh`](.local/bin/scripts/install-packages.sh) 在安装前固定两份输入；安装期间 hook 明确跳过刷新，避免中间事务缩减 AUR 清单。脚本可能调用 `sudo`，在外国包清单非空且缺少 yay 时下载、构建它。缺失清单会在安装前报错，空清单跳过对应阶段。
+- [`install-packages.sh`](install-packages.sh) 在安装前固定两份输入；安装期间 hook 明确跳过刷新，避免中间事务缩减 AUR 清单。脚本可能调用 `sudo`，在外国包清单非空且缺少 yay 时下载、构建它。缺失清单会在安装前报错，空清单跳过对应阶段。
 - [`.local/bin/scripts/update-packages.sh`](.local/bin/scripts/update-packages.sh) 使用 pacman 查询两类包，全部查询和排序成功后才逐个原子替换文件。查询失败保留两份旧清单；两个文件并非跨文件掉电事务，发布阶段失败会报告已更新的文件。运行后应检查 Git 差异，再决定是否保留。
 
 两脚本使用同一目录锁；安装期间或另一轮更新期间，hook 立即跳过，不等待锁。安装结束不会自动刷新清单；失败时保留源清单，已成功安装的软件不会自动卸载。需要重新记录当前机器状态时，单独执行 `bash "$HOME/.dotfiles/.local/bin/scripts/update-packages.sh"`。快照仅用于本次安装并在结束时清理，不增加长期备份。
@@ -185,11 +191,9 @@ python3 -B -m unittest discover -s tests -v
 
 这些操作需要联网，工具和解析器写入 Neovim 的用户数据目录（通常是 `$XDG_DATA_HOME/nvim`，未设置时为 `$HOME/.local/share/nvim`）。配置建链和插件下载完成，都不代表上述工具已全部初始化。普通打开文件不会触发解析器下载。
 
-需要复核空数据目录初始化时，可显式执行 `python3 -B tests/check_nvim_cold.py`。它复用本机与锁文件一致的插件源码，在临时目录联网安装工具、编译解析器，验证 LSP 附加、实际格式化及高亮；不会加入默认离线测试，也不会替你初始化日常使用的 Neovim 数据目录。
-
 ## Hyprland 会话说明
 
-Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供。本机 `0.56.2` 仍依赖额外的 `$HOME/.config/systemd/user/hyprland-session.target` 和现有手动启停配置；该 target 按用户决定暂不纳入仓库，因此旧版本新机器部署仍有这项缺口（F07）。升级到已内置自动管理的版本后，再核实并清理旧 target 和手动启停命令，不直接照搬最新 Git 版文档到旧版本。
+Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供；当前启动方式尚未完成真实桌面的图形认证验收。本机 `0.56.2` 仍依赖额外的 `$HOME/.config/systemd/user/hyprland-session.target` 和现有手动启停配置；该 target 按用户决定暂不纳入仓库，因此旧版本新机器部署仍有这项缺口。升级到已内置自动管理的版本后，再核实并清理旧 target 和手动启停命令，不直接照搬最新 Git 版文档到旧版本。
 
 ## 双屏壁纸与热插拔
 
@@ -201,7 +205,7 @@ Hyprland 的 [wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录、
 
 两屏使用不同壁纸时，在 Waypaper 中分别选择 `eDP-1`（内屏）和 `HDMI-A-1`（副屏）再选壁纸；选择 `All` 会重新保存共用壁纸。如果窗口保留了拔插前的屏幕列表，关闭后从当前桌面重新打开。验收时检查单屏、重接双屏及连续拔插后各屏只有一个壁纸图层，且副屏保留原分配。
 
-2026-10-28 修复验证：Waypaper 2.9、Hyprland 0.56.2 下，双屏分别运行一个壁纸实例，用户确认闪烁消失、壁纸不同；模拟单屏/重接映射和真实定时器的连续事件合并、第二次触发均通过。尚未现场验证物理拔插。纳入 dotfiles 时原配置目录备份为 `~/.config/waypaper.bak`，其中 `config.ini.before-dual-monitor-fix` 是此前修复壁纸前的备份。
+当前双屏显示已验证，物理拔插仍待现场验收。原配置目录备份为 `~/.config/waypaper.bak`，其中 `config.ini.before-dual-monitor-fix` 是此前修复壁纸前的备份。
 
 回退自动恢复时，移除 `hyprland.lua` 中的 `wallpaper` 模块项，并在 `autostart.lua` 的启动回调恢复 `hl.exec_cmd("waypaper --restore")`，然后重载 Hyprland 配置。
 
@@ -212,3 +216,5 @@ Hyprland 的 [wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录、
 ## 修改规范
 
 修改本仓库前先阅读 Codex 个人规范入口 [`.codex/AGENTS.md`](.codex/AGENTS.md)，并按其适用关系和流程规划、执行和审查。涉及某类配置时，继续查阅该入口指向的具体规范；提交版本变更前检查差异。
+
+仓库保留实际配置、安装入口和长期使用说明。按 2026-10-29 的整理决定，历史审查报告、实施计划及过程验证代码从当前目录移除，历史版本可通过 Git 查阅；后续一次性验证使用任务临时目录，完成后清理。

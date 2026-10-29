@@ -1,0 +1,11 @@
+[Unit]
+Description=Restore desktop windows with omarchy-last-session
+PartOf=hyprland-session.target
+After=hyprland-session.target tmux.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=%h/.local/bin/scripts/desktop-session.sh restore
+RemainAfterExit=yes
+TimeoutStartSec=180

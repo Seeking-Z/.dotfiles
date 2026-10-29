@@ -1,0 +1,12 @@
+[Unit]
+Description=Save desktop window placement with omarchy-last-session
+PartOf=hyprland-session.target
+Requires=desktop-restore.service
+After=desktop-restore.service
+
+[Service]
+Type=simple
+UMask=0077
+ExecStart=%h/.local/share/desktop-session/upstream/bin/omarchy-last-session daemon
+Restart=on-failure
+RestartSec=5

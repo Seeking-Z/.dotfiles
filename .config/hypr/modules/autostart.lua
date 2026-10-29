@@ -19,14 +19,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("v2rayn")
 	--	hl.exec_cmd("cc-switch")
 	hl.exec_cmd("aria2c")
-	hl.exec_cmd("kitty -e tmux new-session -A -s main")
+	hl.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" boot')
 	hl.exec_cmd("echo 'Xft.dpi:144' | xrdb -merge")
 	hl.exec_cmd("systemctl --user start hyprland-session.target")
 end)
 
 hl.on("hyprland.shutdown", function()
-	os.execute("systemctl --user stop hyprland-session.target && sleep 0.1")
-	-- uses a blocking exec function and sleeps a bit to give things time to close
-	-- you might also want to kill troublesome/crashing non-systemd background services here:
-	-- os.execute("pkill wallpaperthing; systemctl --user stop hyprland-session.target && sleep 0.1")
+	-- Do not block the compositor while services may still be querying its IPC.
+	os.execute("systemctl --user --no-block stop hyprland-session.target")
 end)

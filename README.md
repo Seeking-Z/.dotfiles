@@ -41,7 +41,7 @@
 | --- | --- |
 | `Alt+Enter` | 打开终端 |
 | `Alt+Q` | 关闭当前窗口 |
-| `Alt+Backspace` | 退出会话；有 `hyprshutdown` 时优先调用它 |
+| `Alt+Backspace` | 保存桌面快照、整体退出 Chrome，再退出会话 |
 | `Alt+E` | 打开文件管理器 |
 | `Alt+V` | 切换当前窗口的浮动状态 |
 | `Alt+Space` | 打开应用启动器 |
@@ -194,6 +194,8 @@ python3 install-pam.py check
 ## Hyprland 会话说明
 
 Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供；当前启动方式尚未完成真实桌面的图形认证验收。本机 `0.56.2` 仍依赖额外的 `$HOME/.config/systemd/user/hyprland-session.target` 和现有手动启停配置；该 target 按用户决定暂不纳入仓库，因此旧版本新机器部署仍有这项缺口。升级到已内置自动管理的版本后，再核实并清理旧 target 和手动启停命令，不直接照搬最新 Git 版文档到旧版本。
+
+桌面窗口恢复使用独立安装的 `omarchy-last-session`，配置与启动入口在仓库中；安装、正常重启命令、恢复范围和验收状态见 [桌面会话恢复](docs/desktop-session.md)。普通 `install.sh` 不下载该依赖。
 
 ## 双屏壁纸与热插拔
 

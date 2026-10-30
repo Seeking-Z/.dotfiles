@@ -14,7 +14,7 @@
 | [`.config/waypaper/`](.config/waypaper/) | Waypaper 设置及各屏幕的壁纸分配 |
 | [`.config/kitty/`](.config/kitty/)、[`.config/nvim/`](.config/nvim/)、[`.config/zathura/`](.config/zathura/) | 终端、Neovim 和文档阅读器配置 |
 | [`.config/fcitx5/`](.config/fcitx5/)、[`.config/fontconfig/`](.config/fontconfig/)、[`.config/aria2/`](.config/aria2/) | 输入法、字体和下载器配置 |
-| [`.config/systemd/user/ssh-agent.service`](.config/systemd/user/ssh-agent.service) | 用户级 SSH agent 服务 |
+| [`.config/systemd/user/`](.config/systemd/user/) | SSH agent 与桌面恢复/自动保存/关机监听服务；不复制机器自己的 tmux 服务 |
 | [`.local/bin/scripts/`](.local/bin/scripts/) | 包清单更新、翻译、壁纸恢复和电源模式脚本 |
 | [`packages/`](packages/) | pacman 与 AUR 软件包清单 |
 | [`system/`](system/) | pacman hook 和 PAM 等系统级配置文件 |
@@ -22,6 +22,7 @@
 | [`.codex/agents/`](.codex/agents/) 与 [`.codex/AGENTS.md`](.codex/AGENTS.md) | Codex 个人规范模块及查阅入口 |
 | [`install.sh`](install.sh) | 将仓库中的配置链接或复制到用户目录及系统位置的部署脚本 |
 | [`install-packages.sh`](install-packages.sh) | 按软件包清单安装依赖 |
+| [`install-desktop-session.sh`](install-desktop-session.sh) | 安装固定版本的桌面恢复工具及本功能服务；`install.sh` 自动调用 |
 | [`install-pam.py`](install-pam.py) | 独立检查、部署和恢复 PAM 配置 |
 | [`lib/`](lib/) | 安装脚本使用的辅助函数 |
 | [`docs/`](docs/) | 长期使用与恢复说明 |
@@ -134,7 +135,7 @@
 | 命令 | 用途 |
 | --- | --- |
 | `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
-| `./install.sh` | 部署配置链接及系统集成 |
+| `./install.sh` | 部署配置链接、固定版本的桌面恢复工具及系统集成 |
 | `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
 
 软件包安装入口已从 `.local/bin/scripts/` 移至根目录，日常包清单更新脚本仍在原目录。
@@ -145,7 +146,9 @@
 ./install.sh
 ```
 
-脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”，并明确列出软件包未安装、Neovim 工具未初始化、PAM 未部署及后续入口；这个完成状态仅指配置部署，不代表整机环境全部安装完成。
+脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。除会下载固定版本的桌面恢复工具外，发行版/AUR 软件包仍由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
+
+新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./install-packages.sh` 和 `./install.sh`。桌面恢复所需的 Python/GObject 依赖、固定上游版本、配置和三个用户服务都已包含在这条部署路径内。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
 
 SSH agent 服务只执行 `enable`，不保证当前会话已经启动；新登录会话由用户 systemd 启动它，需要立即使用时可执行 `systemctl --user start ssh-agent.service`。Bash/Zsh 保留继承的 `SSH_AUTH_SOCK`；缺省时才根据有效的 `$XDG_RUNTIME_DIR` 设置本机 socket。
 
@@ -193,9 +196,9 @@ python3 install-pam.py check
 
 ## Hyprland 会话说明
 
-Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供；当前启动方式尚未完成真实桌面的图形认证验收。本机 `0.56.2` 仍依赖额外的 `$HOME/.config/systemd/user/hyprland-session.target` 和现有手动启停配置；该 target 按用户决定暂不纳入仓库，因此旧版本新机器部署仍有这项缺口。升级到已内置自动管理的版本后，再核实并清理旧 target 和手动启停命令，不直接照搬最新 Git 版文档到旧版本。
+Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供；当前启动方式尚未完成真实桌面的图形认证验收。桌面恢复服务通过 `BindsTo` 接入 systemd 自带的 `graphical-session.target`，在 Hyprland 启动时拉起、退出时停止，无需复制旧机器的自定义 target。机器已有的 `hyprland-session.target` 和 tmux 服务保留在本机，不纳入仓库或由安装器覆盖。
 
-桌面窗口恢复使用独立安装的 `omarchy-last-session`，配置与启动入口在仓库中；安装、正常重启命令、恢复范围和验收状态见 [桌面会话恢复](docs/desktop-session.md)。普通 `install.sh` 不下载该依赖。
+桌面窗口恢复使用固定版本的 `omarchy-last-session`，`install.sh` 自动调用其独立安装器。支持普通 `reboot` 和 `shutdown -h 0`；机制、恢复范围与验收状态见 [桌面会话恢复](docs/desktop-session.md)。
 
 ## 双屏壁纸与热插拔
 

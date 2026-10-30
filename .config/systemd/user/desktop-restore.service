@@ -1,7 +1,7 @@
 [Unit]
 Description=Restore desktop windows with omarchy-last-session
-PartOf=hyprland-session.target
-After=hyprland-session.target tmux.service
+BindsTo=graphical-session.target
+After=graphical-session.target tmux.service
 
 [Service]
 Type=oneshot

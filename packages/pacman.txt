@@ -58,6 +58,7 @@ os-prober
 pipewire-alsa
 pipewire-pulse
 power-profiles-daemon
+python-gobject
 python-pip
 python-pipx
 qalculate-gtk

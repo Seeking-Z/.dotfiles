@@ -21,10 +21,9 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("aria2c")
 	hl.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" boot')
 	hl.exec_cmd("echo 'Xft.dpi:144' | xrdb -merge")
-	hl.exec_cmd("systemctl --user start hyprland-session.target")
 end)
 
 hl.on("hyprland.shutdown", function()
 	-- Do not block the compositor while services may still be querying its IPC.
-	os.execute("systemctl --user --no-block stop hyprland-session.target")
+	os.execute("systemctl --user --no-block stop graphical-session.target")
 end)

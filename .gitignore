@@ -12,6 +12,7 @@
 
 # Cache
 .cache/
+__pycache__/
 .config/fcitx5/conf/cached_layouts
 
 # Ignore everything in .local

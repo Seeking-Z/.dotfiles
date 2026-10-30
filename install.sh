@@ -19,7 +19,7 @@ if [ ! -d "$dotfiles" ]; then
 fi
 
 echo "Starting dotfiles configuration deployment."
-echo "Scope: config links, SSH permissions, user systemd units, pacman hooks and an optional v2rayN link."
+echo "Scope: config links, pinned desktop-session tool, SSH permissions, user systemd units, pacman hooks and an optional v2rayN link."
 echo "Software packages and PAM authentication configuration are separate steps; this script will not install them."
 echo
 
@@ -93,8 +93,8 @@ for unit in "$dotfiles/.config/systemd/user"/*; do
     link "$unit" "$HOME/.config/systemd/user/$(basename "$unit")"
 done
 
-echo "Daemon reload"
-systemctl --user daemon-reload
+# Also installs the pinned upstream tool and the logind shutdown integration.
+bash "$dotfiles/install-desktop-session.sh"
 systemctl --user enable ssh-agent.service
 
 # ~/.local/bin/scripts

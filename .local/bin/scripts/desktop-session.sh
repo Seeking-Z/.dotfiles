@@ -12,20 +12,27 @@ require_tool() {
     fi
 }
 
-prepare() {
-    require_tool
+lock_session() {
     : "${XDG_RUNTIME_DIR:?Run this inside the Hyprland session}"
     : "${HYPRLAND_INSTANCE_SIGNATURE:?Run this inside the Hyprland session}"
     prepared="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/desktop-session-prepared"
     exec 9>"$XDG_RUNTIME_DIR/desktop-session.lock"
     flock -w 30 9
+}
+
+prepare() {
+    require_tool || return
+    lock_session || return
     [[ ! -e "$prepared" ]] || return 0
-    systemctl --user stop desktop-autosave.service
-    if ! "$tool" shutdown; then
-        systemctl --user start desktop-autosave.service
-        return 1
-    fi
+    systemctl --user stop desktop-autosave.service || return
+    "$tool" shutdown || return
     touch "$prepared"
+}
+
+resume() {
+    lock_session || return
+    rm -f -- "$prepared" || return
+    systemctl --user start desktop-autosave.service
 }
 
 case "${1:-}" in
@@ -39,7 +46,8 @@ case "${1:-}" in
             [[ ! -v "$name" ]] || vars+=("$name")
         done
         systemctl --user import-environment "${vars[@]}"
-        systemctl --user start hyprland-session.target
+        # BindsTo pulls in the standard target; it forbids direct manual start.
+        systemctl --user start desktop-shutdown.service
         systemctl --user start desktop-autosave.service
         ;;
     restore)
@@ -60,29 +68,28 @@ PY
         # First installation only. An intentionally saved empty desktop stays empty.
         kitty -e tmux new-session -A -s main &
         ;;
-    logout|reboot|poweroff)
-        action="$1"
+    prepare)
+        prepare
+        ;;
+    resume)
+        resume
+        ;;
+    logout)
         # Configs may be deployed before the optional dependency is installed.
         # Retain a working exit in that case, with the diagnostic above.
         if ! require_tool; then
-            if [[ "$action" == logout ]]; then
-                exec hyprctl dispatch 'hl.dsp.exit()'
-            fi
-            exec systemctl "$action"
+            exec hyprctl dispatch 'hl.dsp.exit()'
         fi
-        prepare
-        if [[ "$action" == logout ]]; then
-            if hyprctl dispatch 'hl.dsp.exit()'; then exit 0; fi
-        elif systemctl "$action"; then
-            exit 0
+        if ! prepare; then
+            resume
+            exit 1
         fi
-        # A rejected power request must not leave automatic saving disabled.
-        rm -f -- "$prepared"
-        systemctl --user start desktop-autosave.service
+        if hyprctl dispatch 'hl.dsp.exit()'; then exit 0; fi
+        resume
         exit 1
         ;;
     *)
-        printf 'Usage: %s {boot|restore|logout|reboot|poweroff}\n' "$0" >&2
+        printf 'Usage: %s {boot|restore|prepare|resume|logout}\n' "$0" >&2
         exit 2
         ;;
 esac

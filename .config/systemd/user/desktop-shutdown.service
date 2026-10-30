@@ -1,0 +1,13 @@
+[Unit]
+Description=Save the desktop before ordinary reboot and poweroff
+BindsTo=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=notify
+UMask=0077
+ExecStart=/usr/bin/python3 %h/.local/bin/scripts/desktop-shutdown.py
+Restart=on-failure
+RestartSec=2
+TimeoutStartSec=10
+TimeoutStopSec=10

@@ -1,6 +1,6 @@
 [Unit]
 Description=Save desktop window placement with omarchy-last-session
-PartOf=hyprland-session.target
+PartOf=graphical-session.target
 Requires=desktop-restore.service
 After=desktop-restore.service
 

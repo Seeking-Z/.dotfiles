@@ -29,11 +29,11 @@ action = sys.argv[1]
 with (root/'events').open('a') as stream:
     stream.write(action+'\\n')
 mode = (root/'mode').read_text()
-if action == 'prepare' and mode == 'timeout':
+if action == 'freeze' and mode == 'timeout':
     subprocess.Popen([sys.executable, '-c',
         'import time,pathlib,sys; time.sleep(1.5); pathlib.Path(sys.argv[1]).touch()', str(root/'late-write')])
     time.sleep(5)
-if action == 'prepare' and mode == 'fail':
+if action == 'freeze' and mode == 'fail':
     sys.exit(7)
 """
 
@@ -89,15 +89,15 @@ class ShutdownTests(unittest.TestCase):
         self.assertEqual(self.events(), [])
         self.bus.emit(True)
         self.wait(lambda: self.bus.released())
-        self.assertEqual(self.events(), ["prepare"])
+        self.assertEqual(self.events(), ["freeze"])
         self.bus.emit(True)
         self.bus.emit(False)
-        self.wait(lambda: self.events() == ["prepare", "resume"])
+        self.wait(lambda: self.events() == ["freeze", "resume"])
         self.assertEqual(len(self.bus.readers), 2)
         self.assertFalse(self.bus.released(1))
         self.bus.emit(True)
         self.wait(lambda: self.bus.released(1))
-        self.assertEqual(self.events(), ["prepare", "resume", "prepare"])
+        self.assertEqual(self.events(), ["freeze", "resume", "freeze"])
 
     def test_failed_save_releases_lock_and_can_resume(self):
         (self.root/"mode").write_text("fail")
@@ -106,7 +106,7 @@ class ShutdownTests(unittest.TestCase):
         self.wait(lambda: self.bus.released())
         self.assertIsNone(self.worker.poll())
         self.bus.emit(False)
-        self.wait(lambda: self.events() == ["prepare", "resume"])
+        self.wait(lambda: self.events() == ["freeze", "resume"])
 
     def test_timeout_kills_descendants_before_late_write(self):
         (self.root/"mode").write_text("timeout")

@@ -84,7 +84,7 @@ class ShutdownWatcher:
             if starting and not self.preparing:
                 self.preparing = True
                 try:
-                    self.run_command("prepare", self.delay - 0.5)
+                    self.run_command("freeze", self.delay - 0.5)
                 finally:
                     self.release()
             elif not starting and self.preparing:

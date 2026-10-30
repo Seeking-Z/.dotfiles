@@ -35,6 +35,37 @@ resume() {
     systemctl --user start desktop-autosave.service
 }
 
+validate_snapshot() {
+    python3 - "$1" <<'PY'
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    snapshot = json.load(stream)
+if not isinstance(snapshot, dict) or not isinstance(snapshot.get("windows"), list):
+    raise SystemExit("Invalid desktop snapshot; autosave remains stopped")
+PY
+}
+
+freeze() {
+    lock_session || return
+    [[ ! -e "$prepared" ]] || return 0
+    systemctl --user stop desktop-autosave.service || return
+    # Chrome may already have exited on the SAME logind signal. Never replace
+    # the pre-shutdown snapshot with a new enumeration of closing windows.
+    validate_snapshot "$state/session.json" || return
+    local copy
+    copy=$(mktemp "$state/.shutdown.XXXXXX") || return
+    if ! cp -- "$state/session.json" "$copy" || ! mv -fT -- "$copy" "$state/last-shutdown.json"; then
+        rm -f -- "$copy"
+        return 1
+    fi
+    touch "$prepared" || return
+    printf 'Preserved the automatic desktop snapshot before shutdown\n'
+}
+
+# Sourceable helpers allow filesystem/lifecycle regression tests without a GUI.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return; fi
+
 case "${1:-}" in
     boot)
         if ! require_tool; then
@@ -55,14 +86,7 @@ case "${1:-}" in
         if [[ -f "$state/session.json" ]]; then
             # Reject a corrupt snapshot before enabling the writer. Upstream
             # otherwise treats unreadable JSON as an empty successful restore.
-            python3 - "$state/session.json" <<'PY'
-import json
-import sys
-with open(sys.argv[1], encoding="utf-8") as stream:
-    snapshot = json.load(stream)
-if not isinstance(snapshot, dict) or not isinstance(snapshot.get("windows"), list):
-    raise SystemExit("Invalid desktop snapshot; autosave remains stopped")
-PY
+            validate_snapshot "$state/session.json"
             exec "$tool" restore --login
         fi
         # First installation only. An intentionally saved empty desktop stays empty.
@@ -70,6 +94,9 @@ PY
         ;;
     prepare)
         prepare
+        ;;
+    freeze)
+        freeze
         ;;
     resume)
         resume
@@ -89,7 +116,7 @@ PY
         exit 1
         ;;
     *)
-        printf 'Usage: %s {boot|restore|prepare|resume|logout}\n' "$0" >&2
+        printf 'Usage: %s {boot|restore|prepare|freeze|resume|logout}\n' "$0" >&2
         exit 2
         ;;
 esac

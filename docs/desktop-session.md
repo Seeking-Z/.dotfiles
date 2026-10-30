@@ -31,7 +31,7 @@ bash ~/.dotfiles/install-desktop-session.sh
 
 `autostart.lua` 调用 `desktop-session.sh boot`，导入本会话图形环境，先确保关机监听器持有延迟锁，再恢复并开始自动保存。首次没有快照时仍打开 Kitty/main；主动保存的空桌面不会强行打开 Kitty。缺少安装依赖时保留 Kitty 启动并报错。部署配置不复制 Chrome profile、私人桌面快照、tmux 记录或壁纸素材。
 
-桌面位置变化触发保存；标题等变化每 30 秒保存。窗口消失后等待 10 秒，避免短暂关闭过程覆盖完整桌面。上游守护进程启动后先等待 90 秒；这段时间依靠旧快照，正常退出入口仍会立即保存。
+桌面位置变化触发保存；标题等变化每 30 秒保存。窗口消失后等待 10 秒，避免短暂关闭过程覆盖完整桌面。上游守护进程启动后先等待 90 秒，这段时间依靠旧快照。系统关机保留最近自动快照，因此标题和浮动几何可能落后一个保存周期，关机前不足 10 秒刚关闭的窗口也可能重新出现；不承诺关机瞬间的全部状态。Alt+Backspace 是主动退出入口，仍会先立即保存当前桌面。
 
 正常退出仍使用 `Alt+Backspace`。重启或关机直接使用系统命令，无需别名或包装命令：
 
@@ -40,15 +40,17 @@ reboot
 shutdown -h 0
 ```
 
-`desktop-shutdown.service` 订阅 logind 的 `PrepareForShutdown`，并持有 `shutdown:delay` 延迟锁。收到通知后，先停止自动保存，再调用同一上游 shutdown 命令保存最终快照、整体 SIGTERM Chrome，然后释放锁让系统继续。普通 `systemctl reboot/poweroff` 及通过 logind 关机的菜单也走此路径；不改写 `/usr/bin/reboot`、`shutdown` 或 shell alias。机制依据：[systemd inhibitor 文档](https://systemd.io/INHIBITOR_LOCKS/)、[login1 API](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html)。本机 systemd 262 的非强制兼容命令优先调用 logind，不能套用旧版 root 直接绕过 logind 的行为。
+`desktop-shutdown.service` 订阅 logind 的 `PrepareForShutdown`，并持有 `shutdown:delay` 延迟锁。收到通知后停止自动保存，保留 `session.json` 原样，并原子复制到 `last-shutdown.json`，然后释放锁让系统继续。这里调用 `freeze`，**不再枚举正在关闭的窗口或调用上游 shutdown**。Chrome 也监听同一关机信号，可能已经自行退出；延迟锁不提供应用之间的执行顺序。Alt+Backspace 的主动退出仍使用上游 shutdown，先保存再整体退出 Chrome。
 
-监听器读取本机 `InhibitDelayMaxUSec`，保留 0.5 秒余量；不修改系统全局延迟配置。保存超时会杀死本次保存进程组，再释放锁，防止关闭过程中晚到的保存覆盖快照。日志明确报告失败或超时，不能据此声称已获得最后状态。取消关机后重新取得延迟锁、清除本会话准备标记并恢复自动保存；Chrome 若已退出，需要手动重开。重复通知不会重复保存已经关闭的桌面。旧的脚本 `reboot/poweroff` 子命令已移除。
+普通 `systemctl reboot/poweroff` 及通过 logind 关机的菜单也走冻结路径；不改写 `/usr/bin/reboot`、`shutdown` 或 shell alias。机制依据：[systemd inhibitor 文档](https://systemd.io/INHIBITOR_LOCKS/)、[login1 API](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html)。本机 systemd 262 的非强制兼容命令优先调用 logind，不能套用旧版 root 直接绕过 logind 的行为。
+
+监听器读取本机 `InhibitDelayMaxUSec`，保留 0.5 秒余量；不修改系统全局延迟配置。冻结超时会杀死本次操作进程组，再释放锁。没有有效自动快照（包括首次安装尚未保存）时明确报错，保留既有副本，不临时生成可能缺少 Chrome 的快照。取消关机后重新取得延迟锁、清除本会话准备标记并恢复自动保存；Chrome 若已退出，需要手动重开。重复通知不会重复覆盖备份。旧的脚本 `reboot/poweroff` 子命令已移除。
 
 强制重启、忽略 inhibitor、logind 不可用时的底层关机或断电仍只能依赖最近的自动快照。关机监听仅处理 shutdown，不拦截睡眠或休眠。
 
 ## 状态、诊断与回退
 
-配置：`~/.config/omarchy/last-session.ini`。快照：`${XDG_STATE_HOME:-~/.local/state}/omarchy-last-session`，目录 0700、文件 0600；包含窗口标题和重放命令，不纳入 Git。`session.json` 为自动快照，`last-shutdown.json`、`last-restore.json` 为上游保留副本。恢复前校验 JSON；损坏时不启动自动保存，避免立即覆盖。
+配置：`~/.config/omarchy/last-session.ini`。快照：`${XDG_STATE_HOME:-~/.local/state}/omarchy-last-session`，目录 0700、文件 0600；包含窗口标题和重放命令，不纳入 Git。`session.json` 为自动快照，`last-shutdown.json` 为冻结或主动退出时保留的副本，`last-restore.json` 为上游恢复前副本。恢复前校验 JSON；损坏时不启动自动保存，避免立即覆盖。
 
 上游会在启动尚未运行的 Chrome 前把相应 profile 的 `Preferences` 中 `profile.exit_type` 改成 `Normal`，以允许会话恢复；不是进程内存恢复，也不保证崩溃后的未保存内容。使用独立 `--user-data-dir=...` 时只处理该目录。不要把 Chromium 实验参数、网页 URL 或自定义后台模式当成与默认启动完全相同的场景。
 
@@ -74,5 +76,13 @@ journalctl --user -u desktop-restore.service -u desktop-autosave.service -u desk
 - 本次新增测试：`python -m unittest discover -s tests -v`，5 个私有 D-Bus 集成测试通过。覆盖真实 Unix fd 的获取/释放、重复通知、取消后重新取锁与 resume、保存失败、超时杀死后代避免晚写、已进入关机时拒绝捕获、总线断开退出以便 systemd 重启。测试总线没有关机方法，未触发本机实际关机。
 - 本次三个单元静态校验、Shell 语法检查通过。普通系统关机路径的真实重启仍需用户下一次验收；新机器的完整发行版安装未执行，不把安装器检查当作整机部署成功。
 - 2026-10-30 本机运行检查通过：三个功能服务及标准 graphical-session.target 均 active；logind 中存在唯一 `dotfiles-desktop-session / shutdown / delay` 锁；功能单元均链接到仓库，原有 tmux 服务和自定义 Hyprland target 仍是本机普通文件；Hyprland 配置无错误。
+
+### 2026-10-30：普通重启丢失 Chrome 的修复
+
+用户报告普通重启仅恢复 tmux/Zathura，并确认 Chrome 在执行重启前一直打开。上次关机 04:13:30 UTC 日志显示仅保存两个窗口；`last-shutdown.json` 和 `last-restore.json` 都没有 Chrome，本次启动日志也没有尝试启动 Chrome。因此失败发生在快照采集，而非 Chrome 启动阶段。Chrome profile 留下 `SessionEnded` 状态；后续只读检查确认 Google Chrome 与本功能同时持有关机延迟锁，与 [Chromium 的 logind 退出实现](https://issues.chromium.org/issues/558321023) 一致。
+
+根因是上一版把“延迟系统关闭”误当作“先于应用执行保存”：Chrome 先处理关机信号时，再采集当前窗口会覆盖掉它。修复将系统关机改为冻结已有自动快照，复用上游窗口消失后的 10 秒保护期；主动 logout 的立即保存行为保留。窗口匹配和恢复仍由固定版本上游负责。
+
+新增五个文件回归用例，覆盖 Chrome 已退出时仍保留其记录、重复冻结、缺失/损坏文件保护、空桌面、停止守护进程失败，以及备份权限和临时文件清理。连同私有 D-Bus 测试共十项通过。真实修复后的重启仍待用户验收。检查恢复操作前发现 Chrome 已被打开，自动恢复尝试未执行；当前自动快照已重新包含 Chrome，未额外启动浏览器或修改其 profile。
 
 选型曾核查九个候选项目；最终采用具有当前 Lua 接口且通过多窗口实测的固定版本。长期有效决定、限制和验证结果已归档于本文。按用户要求已清理旧临时调查文档；上一轮 `/tmp/desktop-restore-*` 测试源码与数据在重启后已不存在。新的回归测试纳入 `tests/`，其私有总线和临时目录在测试结束时释放；本次生成的 Python 缓存已清理。

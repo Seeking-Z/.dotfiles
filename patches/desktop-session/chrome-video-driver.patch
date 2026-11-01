@@ -1,0 +1,58 @@
+diff --git a/omarchy_last_session/restore/launch.py b/omarchy_last_session/restore/launch.py
+index 55ac69cf99636ca25c68396f045dcd0a5dcb84c4..d277a914a65de0f6417edbf33cc8f57e877f2e7c 100644
+--- a/omarchy_last_session/restore/launch.py
++++ b/omarchy_last_session/restore/launch.py
+@@ -2,9 +2,10 @@
+ 
+ from __future__ import annotations
+ 
++import shlex
+ import time
+ 
+-from omarchy_last_session import chromium, config, hypr, log
++from omarchy_last_session import chromium, config, hypr, log, relaunch
+ from omarchy_last_session.restore import pairing, placement
+ from omarchy_last_session.session import SavedWindow
+ 
+@@ -42,11 +43,40 @@ def launch_saved_windows(windows: list[SavedWindow], origins: hypr.Origins, runn
+             chromium.mark_clean_exit(win["class"], win["cmd"])
+             starting.add(program)
+         rules = build_exec_rules(win, origins)
+-        hypr.dispatch(f"hl.dsp.exec_cmd({hypr.quote_lua_long(win['cmd'])}, {rules})")
++        cmd = with_chrome_video_driver(win["cmd"], win["class"])
++        hypr.dispatch(f"hl.dsp.exec_cmd({hypr.quote_lua_long(cmd)}, {rules})")
+         log(f"launched {win['class']} onto workspace {hypr.format_workspace_selector(win['workspace'])}")
+         time.sleep(config.SPAWN_STAGGER)
+ 
+ 
++def with_chrome_video_driver(cmd: str, cls: str) -> str:
++    """Honor Chrome's local launcher override, lost when /proc argv is saved.
++
++    Only read LIBVA_DRIVER_NAME from a leading `env NAME=value ...` in the
++    desktop entry. Do not persist the process environment or change the saved
++    command: pairing and profile lookup still need the original executable.
++    Without an explicit override, retain this machine's normal environment.
++    """
++    if cls != "google-chrome":
++        return cmd
++    try:
++        argv = shlex.split(relaunch.find_desktop_command(cls) or "")
++    except ValueError:
++        return cmd
++    if not argv or argv[0] not in ("env", "/usr/bin/env", "/bin/env"):
++        return cmd
++    driver = None
++    for arg in argv[1:]:
++        if "=" not in arg or arg.startswith("-"):
++            break
++        name, value = arg.split("=", 1)
++        if name == "LIBVA_DRIVER_NAME":
++            driver = value
++    if driver is None:
++        return cmd
++    return shlex.join(["env", "LIBVA_DRIVER_NAME=" + driver]) + " " + cmd
++
++
+ def wait_for_program(program: str) -> bool:
+     """Until a window of `program` maps, which means its process is up and
+     takes further launches as its own, or BROWSER_START_TIMEOUT passes. The

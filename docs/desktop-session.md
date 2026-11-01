@@ -25,7 +25,7 @@ Chrome 并非只能恢复最后一个窗口。Google 官方说明要求使用整
 bash ~/.dotfiles/install-desktop-session.sh
 ```
 
-`install.sh` 已自动调用这个独立安装器，因此新机器按 `install-packages.sh` → `install.sh` 部署即可。软件包清单显式包含 `python-gobject`，用于接收 logind 通知。安装器下载固定提交至 `~/.local/share/desktop-session/upstream`，链接本功能 INI、三个用户单元和既有脚本目录，执行 daemon-reload；不关闭或恢复当前应用，不自动更新上游。升级时重新核实 Lua API、Chrome 会话和退出时序。
+`install.sh` 已自动调用这个独立安装器，因此新机器按 `install-packages.sh` → `install.sh` 部署。还需确保已安装 `python-gobject`，用于接收 logind 通知；当前包清单不再显式列出它，安装器会检查 GI 依赖并在缺失时停止。安装器下载固定提交至 `~/.local/share/desktop-session/upstream`，应用仓库中的 Chrome 视频驱动兼容补丁，链接本功能 INI、三个用户单元和既有脚本目录，执行 daemon-reload；不关闭或恢复当前应用，不自动更新上游。升级时重新核实补丁、Lua API、Chrome 会话和退出时序。
 
 不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元继续由 continuum 生成/管理，已有单元不覆盖。首次加载 `.tmux.conf` 时 TPM 安装插件，因此新机器首次启动仍需联网完成插件初始化。
 
@@ -86,3 +86,23 @@ journalctl --user -u desktop-restore.service -u desktop-autosave.service -u desk
 新增五个文件回归用例，覆盖 Chrome 已退出时仍保留其记录、重复冻结、缺失/损坏文件保护、空桌面、停止守护进程失败，以及备份权限和临时文件清理。连同私有 D-Bus 测试共十项通过。真实修复后的重启仍待用户验收。检查恢复操作前发现 Chrome 已被打开，自动恢复尝试未执行；当前自动快照已重新包含 Chrome，未额外启动浏览器或修改其 profile。
 
 选型曾核查九个候选项目；最终采用具有当前 Lua 接口且通过多窗口实测的固定版本。长期有效决定、限制和验证结果已归档于本文。按用户要求已清理旧临时调查文档；上一轮 `/tmp/desktop-restore-*` 测试源码与数据在重启后已不存在。新的回归测试纳入 `tests/`，其私有总线和临时目录在测试结束时释放；本次生成的 Python 缓存已清理。
+
+### 2026-11-01：Chrome 恢复后视频黑屏、闪烁
+
+用户报告多个普通视频网站黑屏、加载图标卡住而声音正常。核查发现，本机早在 2026-08-04 配置的 `~/.local/share/applications/google-chrome.desktop` 在主入口和窗口操作中使用 `env LIBVA_DRIVER_NAME=radeonsi`；Hyprland 全局变量则指定 `nvidia`。上游保存 `/proc` 命令行时丢失了菜单入口的环境覆盖，恢复出来的 Chrome 主进程实测继承 `LIBVA_DRIVER_NAME=nvidia`，GPU 进程使用 AMD 的 `/dev/dri/renderD129`。用户整体退出 Chrome、从原菜单重新打开后，确认视频正常。这将问题定位到恢复启动与原菜单启动不一致；此前的窗口位置测试没有覆盖视频播放和应用专用环境。
+
+修复保留固定上游版本，以 `patches/desktop-session/chrome-video-driver.patch` 管理一份小补丁：仅在启动 `google-chrome` 窗口时，从当前机器匹配的 `.desktop` 主入口读取前置 `env NAME=value ...` 中明确指定的 `LIBVA_DRIVER_NAME`，安全引用后加到实际执行命令前。快照命令不改写，原来的 profile 查找、窗口匹配、多窗口去重和工作区规则继续使用原始记录；旧快照也无需迁移。没有该覆盖值时保持原有启动环境，其他应用不受影响。不保存整个进程环境，也不把 AMD 驱动名硬编码到新机器。
+
+本机菜单入口仍是机器自己的配置，不纳入 dotfiles；新机器若需要特殊视频驱动，应在自己的 Chrome 菜单入口配置。补丁只处理上述明确的 Chrome/VA-API 场景，不承诺保留任意应用的全部环境变量，也不解析任意 shell 包装器或仅有 PWA 的会话。Chrome 图形加速设置、全局 GPU 环境和个人 profile 均未修改。
+
+安装器通过 `lib/desktop-session-patch.sh` 应用补丁：固定提交的干净源码可安装，差异与仓库补丁逐字一致时可重复安装；额外的已暂存、未跟踪或源文件修改会拒绝覆盖。安装后上游 checkout 出现这一份已管理差异是预期状态；升级固定版本时需重新验证或移除已经由上游实现的补丁。回退时应先停止使用这份安装入口，再对确认没有额外改动的 checkout 反向应用该补丁；这也会重新暴露本次环境丢失问题。
+
+验证结果：
+
+- 用户确认从原菜单重开后视频正常；当前浏览器未被修复流程关闭或重启。
+- 新增 7 项回归测试，通过实际 shell 子进程验证 `nvidia` 环境被菜单指定的 `radeonsi` 覆盖、参数和工作区保留、每进程只启动一次、匹配评分不变、无覆盖/其他应用保持原样、变量值正确引用，以及补丁重复安装和本地改动保护。
+- 本仓库共 17 项测试通过。打补丁后的上游 522 项测试运行，1 项因缺少 Omarchy 菜单依赖跳过，其余通过。最初在沙箱内运行的套接字测试因权限限制失败，随后通过正式审批在沙箱外重跑通过。
+- 补丁已部署，安装目录完整差异与仓库补丁一致；实际安装模块读取本机菜单后生成 `env LIBVA_DRIVER_NAME=radeonsi ...`。三个桌面服务仍为 active。Shell 语法及 Git 空白检查通过。
+- 本次没有执行真实重启；下次登录后的自动恢复与视频播放联验仍待用户验收。排查时版本为 Chrome 156.0.8078.79-1、Hyprland 0.57.0-1、Mesa 26.2.6、NVIDIA 615.78.08-1。
+
+测试使用独立临时源码和夹具，不修改私人快照或浏览器数据；临时源码在完成检查后清理，长期记录保存在本文，回归测试纳入仓库。

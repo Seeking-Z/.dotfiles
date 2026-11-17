@@ -1,5 +1,4 @@
 cc-switch-bin
-claude-code
 google-chrome
 linux-wallpaperengine-git
 onlyoffice-bin
@@ -7,4 +6,3 @@ v2rayn-bin
 waypaper
 wechat-bin
 yay
-yay-debug

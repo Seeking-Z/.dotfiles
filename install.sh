@@ -80,6 +80,7 @@ configs=(
     "zathura"
     "aria2"
     "tmux-powerline"
+    "flameshot"
 )
 
 for config in "${configs[@]}"; do

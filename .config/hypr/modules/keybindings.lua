@@ -9,10 +9,7 @@ local mainMod = "ALT"
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(programs.terminal))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
-hl.bind(
-	mainMod .. " + BACKSPACE",
-	hl.dsp.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" logout')
-)
+hl.bind(mainMod .. " + BACKSPACE", hl.dsp.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" logout'))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(programs.menu .. " -show drun"))
@@ -108,8 +105,10 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tru
 hl.bind(mainMod .. " + LEFT", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 -- Screenshots & Recording
-hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -'))
-hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'))
+hl.bind("Print", hl.dsp.exec_cmd("flameshot screen --edit"))
+hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("flameshot screen --clipboard"))
+-- hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -'))
+-- hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'))
 
 -- Reload
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprctl reload && notify-send Reload"))

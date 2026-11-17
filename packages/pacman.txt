@@ -21,6 +21,7 @@ fcitx5-configtool
 fcitx5-gtk
 fcitx5-qt
 fd
+flameshot
 fwupd
 git
 grim

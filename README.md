@@ -204,7 +204,7 @@ Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyp
 
 Waypaper 的 [config.ini](.config/waypaper/config.ini) 由仓库管理，`install.sh` 将 `~/.config/waypaper` 链接到仓库目录。当前 `use_xdg_state = False`，因此在界面中更换壁纸、音量等设置会直接修改仓库配置。壁纸文件仍由本机 Steam Workshop 提供，不随 dotfiles 复制；其他机器需先准备对应壁纸，并核对屏幕名称。缓存和迁移前的配置备份保留在仓库外。
 
-Hyprland 的 [wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录、屏幕接入或拔出后等待 1 秒，合并连续事件，再调用 [恢复脚本](.local/bin/scripts/restore-wallpaper.py)。脚本读取 Waypaper 保存的设置；使用 `linux-wallpaperengine` 时，清理旧渲染实例，为当前连接的每块屏幕分别恢复壁纸，不改写拔出屏幕的保存记录。明确指定屏幕的壁纸优先于 `All`。
+Hyprland 已关闭自带壁纸和启动标语。[wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录时立即调用[恢复脚本](.local/bin/scripts/restore-wallpaper.py)。登录后接入或拔出屏幕时，从最后一次变化起等待 1 秒再恢复。脚本读取 Waypaper 保存的设置；使用 `linux-wallpaperengine` 时，清理旧渲染实例，为当前连接的每块屏幕分别恢复壁纸，不改写拔出屏幕的保存记录。明确指定屏幕的壁纸优先于 `All`。
 
 当前实现复用 Waypaper 2.9 的 Python 配置与后端接口；升级 Waypaper 后若恢复报错，应检查这两个接口。手动恢复可在桌面终端执行 `python3 ~/.local/bin/scripts/restore-wallpaper.py`。诊断屏幕识别使用 `hyprctl monitors -j`，检查重复壁纸图层使用 `hyprctl layers -j`。
 

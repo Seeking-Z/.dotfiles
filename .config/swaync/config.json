@@ -50,14 +50,14 @@
       "state": "muted",
       "urgency": "Normal",
       "app-name": "example.app.id"
+    },
+    "aria2-download-complete": {
+      "state": "muted",
+      "summary": "^Task Notification$",
+      "body": "Aria2 Download is complete\\."
     }
   },
-  "widgets": [
-    "inhibitors",
-    "title",
-    "dnd",
-    "notifications"
-  ],
+  "widgets": ["inhibitors", "title", "dnd", "notifications"],
   "widget-config": {
     "notifications": {
       "vexpand": true

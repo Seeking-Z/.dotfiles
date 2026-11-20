@@ -139,6 +139,7 @@
 | `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
 | `./install.sh` | 部署配置链接、固定版本的桌面恢复工具及系统集成 |
 | `./install-tmux-plugins.sh` | 按已部署的 tmux 配置补装 TPM 和缺失插件，可单独重跑 |
+| `./verify-hyprland.sh` | 独立校验 Hyprland 配置，列出加载失败的模块。配置部署会在建立链接前执行此检查 |
 | `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
 
 软件包安装入口已从 `.local/bin/scripts/` 移至根目录，日常包清单更新脚本仍在原目录。

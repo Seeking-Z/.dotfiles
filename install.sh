@@ -24,6 +24,8 @@ echo "Software packages and PAM authentication configuration are separate steps;
 echo
 
 
+bash "$dotfiles/verify-hyprland.sh"
+
 # Home files
 home_files=(
     ".bashrc"

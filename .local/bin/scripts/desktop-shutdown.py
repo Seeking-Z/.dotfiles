@@ -89,7 +89,7 @@ class ShutdownWatcher:
                     self.release()
             elif not starting and self.preparing:
                 self.acquire()
-                if not self.run_command("resume", 10):
+                if not self.run_command("thaw", 10):
                     raise RuntimeError("could not resume automatic saving after cancellation")
                 self.preparing = False
         except Exception as error:
@@ -114,6 +114,8 @@ class ShutdownWatcher:
             self.acquire()
             if self.property("PreparingForShutdown"):
                 raise RuntimeError("shutdown is already in progress")
+            if not self.run_command("thaw", 10):
+                raise RuntimeError("could not finish recovering automatic saving")
             notify = os.environ.get("NOTIFY_SOCKET")
             if notify:
                 address = "\0" + notify[1:] if notify.startswith("@") else notify

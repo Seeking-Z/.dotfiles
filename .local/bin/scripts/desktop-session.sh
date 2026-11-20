@@ -35,6 +35,21 @@ resume() {
     systemctl --user start desktop-autosave.service
 }
 
+thaw() {
+    lock_session || return
+    local intent="$prepared.autosave"
+    [[ -f "$intent" ]] || return 0
+    local action
+    IFS= read -r action < "$intent" || return 1
+    case "$action" in
+        restart) systemctl --user start desktop-autosave.service || return ;;
+        keep-stopped) ;;
+        *) printf 'Invalid autosave recovery marker: %s\n' "$intent" >&2; return 1 ;;
+    esac
+    rm -f -- "$prepared" || return
+    rm -- "$intent"
+}
+
 validate_snapshot() {
     python3 - "$1" <<'PY'
 import json
@@ -49,6 +64,18 @@ PY
 freeze() {
     lock_session || return
     [[ ! -e "$prepared" ]] || return 0
+    # Record ownership before stop: even a timeout or a failed copy needs thaw.
+    local intent="$prepared.autosave" previous action
+    if [[ ! -e "$intent" ]]; then
+        previous=$(systemctl --user show --property=ActiveState --value desktop-autosave.service) || return
+        case "$previous" in
+            active|activating|reloading|refreshing) action=restart ;;
+            inactive|failed|deactivating|maintenance) action=keep-stopped ;;
+            *) printf 'Unknown autosave state: %s\n' "$previous" >&2; return 1 ;;
+        esac
+        printf '%s\n' "$action" > "$intent.tmp" || return
+        mv -T -- "$intent.tmp" "$intent" || return
+    fi
     systemctl --user stop desktop-autosave.service || return
     # Chrome may already have exited on the SAME logind signal. Never replace
     # the pre-shutdown snapshot with a new enumeration of closing windows.
@@ -93,6 +120,9 @@ case "${1:-}" in
     freeze)
         freeze
         ;;
+    thaw)
+        thaw
+        ;;
     resume)
         resume
         ;;
@@ -111,7 +141,7 @@ case "${1:-}" in
         exit 1
         ;;
     *)
-        printf 'Usage: %s {boot|restore|prepare|freeze|resume|logout}\n' "$0" >&2
+        printf 'Usage: %s {boot|restore|prepare|freeze|thaw|resume|logout}\n' "$0" >&2
         exit 2
         ;;
 esac

@@ -44,7 +44,7 @@ shutdown -h 0
 
 普通 `systemctl reboot/poweroff` 及通过 logind 关机的菜单也走冻结路径；不改写 `/usr/bin/reboot`、`shutdown` 或 shell alias。机制依据：[systemd inhibitor 文档](https://systemd.io/INHIBITOR_LOCKS/)、[login1 API](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html)。本机 systemd 262 的非强制兼容命令优先调用 logind，不能套用旧版 root 直接绕过 logind 的行为。
 
-监听器读取本机 `InhibitDelayMaxUSec`，保留 0.5 秒余量；不修改系统全局延迟配置。冻结超时会杀死本次操作进程组，再释放锁。没有有效自动快照（包括首次安装尚未保存）时明确报错，保留既有副本，不临时生成可能缺少 Chrome 的快照。取消关机后重新取得延迟锁、清除本会话准备标记并恢复自动保存；Chrome 若已退出，需要手动重开。重复通知不会重复覆盖备份。旧的脚本 `reboot/poweroff` 子命令已移除。
+监听器读取本机 `InhibitDelayMaxUSec`，保留 0.5 秒余量；不修改系统全局延迟配置。冻结超时会杀死本次操作进程组，再释放锁。没有有效自动快照（包括首次安装尚未保存）时明确报错，保留既有副本，不临时生成可能缺少 Chrome 的快照。暂停自动保存前，脚本先在当前 Hyprland 实例的运行目录记录服务是否需要重新启动。取消关机后，监听器重新取得延迟锁，按记录恢复服务，成功后才清除标记。恢复失败会触发 systemd 重启监听器；新进程确认系统已退出关机流程后，先补完恢复再报告就绪。原先手动停止的服务保持停止。Chrome 若已退出，需要手动重开。重复通知不会重复覆盖备份。旧的脚本 `reboot/poweroff` 子命令已移除。
 
 强制重启、忽略 inhibitor、logind 不可用时的底层关机或断电仍只能依赖最近的自动快照。关机监听仅处理 shutdown，不拦截睡眠或休眠。
 

@@ -35,6 +35,8 @@ if action == 'freeze' and mode == 'timeout':
     time.sleep(5)
 if action == 'freeze' and mode == 'fail':
     sys.exit(7)
+if action == 'thaw' and mode == 'fail-thaw':
+    sys.exit(8)
 """
 
 
@@ -66,7 +68,7 @@ class ShutdownTests(unittest.TestCase):
             self.assertTrue(select.select([self.worker.stdout], [], [], 5)[0])
             line = self.worker.stdout.readline()
             self.assertIn("watching logind", line)
-            self.assertFalse(self.bus.released())
+            self.assertFalse(self.bus.released(-1))
 
     def wait(self, condition):
         deadline = time.monotonic()+4
@@ -86,18 +88,18 @@ class ShutdownTests(unittest.TestCase):
         self.assertEqual(self.bus.requests[0][3], "delay")
         self.bus.emit(True, "PrepareForSleep")
         time.sleep(.1)
-        self.assertEqual(self.events(), [])
+        self.assertEqual(self.events(), ["thaw"])
         self.bus.emit(True)
         self.wait(lambda: self.bus.released())
-        self.assertEqual(self.events(), ["freeze"])
+        self.assertEqual(self.events(), ["thaw", "freeze"])
         self.bus.emit(True)
         self.bus.emit(False)
-        self.wait(lambda: self.events() == ["freeze", "resume"])
+        self.wait(lambda: self.events() == ["thaw", "freeze", "thaw"])
         self.assertEqual(len(self.bus.readers), 2)
         self.assertFalse(self.bus.released(1))
         self.bus.emit(True)
         self.wait(lambda: self.bus.released(1))
-        self.assertEqual(self.events(), ["freeze", "resume", "freeze"])
+        self.assertEqual(self.events(), ["thaw", "freeze", "thaw", "freeze"])
 
     def test_failed_save_releases_lock_and_can_resume(self):
         (self.root/"mode").write_text("fail")
@@ -106,7 +108,25 @@ class ShutdownTests(unittest.TestCase):
         self.wait(lambda: self.bus.released())
         self.assertIsNone(self.worker.poll())
         self.bus.emit(False)
-        self.wait(lambda: self.events() == ["freeze", "resume"])
+        self.wait(lambda: self.events() == ["thaw", "freeze", "thaw"])
+
+    def test_restart_retries_failed_thaw_before_ready(self):
+        self.start()
+        self.bus.emit(True)
+        self.wait(lambda: self.bus.released())
+        (self.root/"mode").write_text("fail-thaw")
+        self.bus.emit(False)
+        self.assertNotEqual(self.worker.wait(timeout=5), 0)
+        self.worker.stdout.close()
+        self.worker.stderr.close()
+        self.start(ready=False)
+        self.assertNotEqual(self.worker.wait(timeout=5), 0)
+        self.assertNotIn("watching logind", self.worker.stdout.read())
+        self.worker.stdout.close()
+        self.worker.stderr.close()
+        (self.root/"mode").write_text("success")
+        self.start()
+        self.assertEqual(self.events(), ["thaw", "freeze", "thaw", "thaw", "thaw"])
 
     def test_timeout_kills_descendants_before_late_write(self):
         (self.root/"mode").write_text("timeout")
@@ -130,7 +150,7 @@ class ShutdownTests(unittest.TestCase):
         self.bus.daemon.terminate()
         self.bus.daemon.wait(timeout=3)
         self.assertNotEqual(self.worker.wait(timeout=5), 0)
-        self.assertEqual(self.events(), [])
+        self.assertEqual(self.events(), ["thaw"])
 
 
 if __name__ == "__main__":

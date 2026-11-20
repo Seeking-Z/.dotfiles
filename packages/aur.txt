@@ -1,5 +1,6 @@
 cc-switch-bin
 google-chrome
+hypr-persist
 linux-wallpaperengine-git
 onlyoffice-bin
 v2rayn-bin

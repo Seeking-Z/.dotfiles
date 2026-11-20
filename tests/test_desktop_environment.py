@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / ".local/bin/scripts/desktop-session.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / ".local/bin/scripts/sync-desktop-environment.sh"
 
 
 class DesktopEnvironmentTests(unittest.TestCase):
@@ -25,10 +25,9 @@ class DesktopEnvironmentTests(unittest.TestCase):
                 del env["PULSE_SERVER"]
                 # Only replace the manager and activation bus. Use a real private tmux server.
                 subprocess.run(["bash", "-c", '''
-                    source "$1"
                     systemctl() { printf '%s\\n' "$@" > "$HOME/removed"; }
                     dbus-update-activation-environment() { printf '%s\\n' "$@" > "$HOME/imported"; }
-                    sync_environment
+                    source "$1"
                 ''', "test", str(SCRIPT)], env=env, check=True)
                 imported = (Path(tmp) / "imported").read_text().splitlines()
                 for name in ("WAYLAND_DISPLAY", "QT_IM_MODULE", "DOTFILES_TMUX_DESKTOP_READY=1"):

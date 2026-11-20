@@ -1,2 +1,0 @@
-# Unified patches encode an empty context line as one space.
-patches/desktop-session/*.patch whitespace=-blank-at-eol

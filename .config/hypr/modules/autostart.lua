@@ -18,11 +18,11 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("v2rayn")
 	--	hl.exec_cmd("cc-switch")
 	hl.exec_cmd("aria2c")
+	hl.exec_cmd("hypr-persist")
 	-- Import the compositor's environment before starting user services or restoring panes.
 	hl.exec_cmd([[
-		"$HOME/.local/bin/scripts/desktop-session.sh" sync-environment || exit 1
+		"$HOME/.local/bin/scripts/sync-desktop-environment.sh" || exit 1
 		systemctl --user start --no-block hyprpolkitagent.service
-		"$HOME/.local/bin/scripts/desktop-session.sh" boot &
 		exec kitty -e sh -c 'if systemctl --user cat tmux.service >/dev/null 2>&1; then systemctl --user start tmux.service || exit 1; fi; exec tmux new-session -A -s main'
 	]])
 	hl.exec_cmd("echo 'Xft.dpi:144' | xrdb -merge")

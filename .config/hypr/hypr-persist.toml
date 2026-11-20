@@ -1,0 +1,10 @@
+[general]
+save_interval = 30
+restore_on_start = true
+per_window_launch = true
+restore_geometry = false
+restore_layout = false
+
+[rules]
+# Include the upstream default exclusions when overriding this list.
+exclude = ['^xdg-desktop-portal.*', '^org\.kde\.polkit.*', '^kitty$', '^translate-popup$', '^(v2rayN|v2rayn)$']

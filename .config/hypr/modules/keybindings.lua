@@ -9,7 +9,7 @@ local mainMod = "ALT"
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(programs.terminal))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
-hl.bind(mainMod .. " + BACKSPACE", hl.dsp.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" logout'))
+hl.bind(mainMod .. " + BACKSPACE", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(programs.menu .. " -show drun"))

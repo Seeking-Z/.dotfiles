@@ -14,7 +14,7 @@
 | [`.config/waypaper/`](.config/waypaper/) | Waypaper 设置及各屏幕的壁纸分配 |
 | [`.config/kitty/`](.config/kitty/)、[`.config/nvim/`](.config/nvim/)、[`.config/zathura/`](.config/zathura/) | 终端、Neovim 和文档阅读器配置 |
 | [`.config/fcitx5/`](.config/fcitx5/)、[`.config/fontconfig/`](.config/fontconfig/)、[`.config/aria2/`](.config/aria2/) | 输入法、字体和下载器配置 |
-| [`.config/systemd/user/`](.config/systemd/user/) | SSH agent 与桌面恢复/自动保存/关机监听服务；不复制机器自己的 tmux 服务 |
+| [`.config/systemd/user/`](.config/systemd/user/) | SSH agent 用户服务与 tmux 恢复配置 |
 | [`.local/bin/scripts/`](.local/bin/scripts/) | 包清单更新、翻译、壁纸恢复和电源模式脚本 |
 | [`packages/`](packages/) | pacman 与 AUR 软件包清单 |
 | [`system/`](system/) | pacman hook 和 PAM 等系统级配置文件 |
@@ -22,7 +22,6 @@
 | [`.codex/agents/`](.codex/agents/) 与 [`.codex/AGENTS.md`](.codex/AGENTS.md) | Codex 个人规范模块及查阅入口 |
 | [`install.sh`](install.sh) | 将仓库中的配置链接或复制到用户目录及系统位置的部署脚本 |
 | [`install-packages.sh`](install-packages.sh) | 按软件包清单安装依赖 |
-| [`install-desktop-session.sh`](install-desktop-session.sh) | 安装固定版本的桌面恢复工具及本功能服务；`install.sh` 自动调用 |
 | [`install-pam.py`](install-pam.py) | 独立检查、部署和恢复 PAM 配置 |
 | [`lib/`](lib/) | 安装脚本使用的辅助函数 |
 | [`docs/`](docs/) | 长期使用与恢复说明 |
@@ -42,7 +41,7 @@
 | --- | --- |
 | `Alt+Enter` | 打开终端 |
 | `Alt+Q` | 关闭当前窗口 |
-| `Alt+Backspace` | 保存桌面快照、整体退出 Chrome，再退出会话 |
+| `Alt+Backspace` | 退出 Hyprland 会话 |
 | `Alt+E` | 打开文件管理器 |
 | `Alt+V` | 切换当前窗口的浮动状态 |
 | `Alt+Space` | 打开应用启动器 |
@@ -137,7 +136,7 @@
 | 命令 | 用途 |
 | --- | --- |
 | `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
-| `./install.sh` | 部署配置链接、固定版本的桌面恢复工具及系统集成 |
+| `./install.sh` | 部署配置链接、tmux 插件及系统集成 |
 | `./install-tmux-plugins.sh` | 按已部署的 tmux 配置补装 TPM 和缺失插件，可单独重跑 |
 | `./verify-hyprland.sh` | 独立校验 Hyprland 配置，列出加载失败的模块。配置部署会在建立链接前执行此检查 |
 | `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
@@ -150,9 +149,9 @@
 ./install.sh
 ```
 
-脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。脚本会下载缺失的 TPM、tmux 插件和固定版本的桌面恢复工具。发行版/AUR 软件包由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
+脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。脚本会下载缺失的 TPM 和 tmux 插件。发行版/AUR 软件包由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
 
-新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./install-packages.sh` 和 `./install.sh`。桌面恢复所需的 Python/GObject 依赖、固定上游版本、配置和三个用户服务都已包含在这条部署路径内。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
+新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./install-packages.sh` 和 `./install.sh`。桌面恢复工具 `hypr-persist` 由 AUR 包清单安装。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
 
 SSH agent 服务只执行 `enable`，不保证当前会话已经启动；新登录会话由用户 systemd 启动它，需要立即使用时可执行 `systemctl --user start ssh-agent.service`。Bash/Zsh 保留继承的 `SSH_AUTH_SOCK`；缺省时才根据有效的 `$XDG_RUNTIME_DIR` 设置本机 socket。
 
@@ -200,9 +199,9 @@ python3 install-pam.py check
 
 ## Hyprland 会话说明
 
-Polkit 通过发行版的 `hyprpolkitagent.service` 启动，显示环境由 Hyprland 会话提供；当前启动方式尚未完成真实桌面的图形认证验收。桌面恢复服务通过 `BindsTo` 接入 systemd 自带的 `graphical-session.target`，在 Hyprland 启动时拉起、退出时停止，无需复制旧机器的自定义 target。机器已有的 `hyprland-session.target` 和 tmux 服务保留在本机，不纳入仓库或由安装器覆盖。
+Hyprland 登录时执行一次 `hypr-persist`。它从自己的快照恢复窗口，并按 30 秒间隔保存到 `~/.local/share/hypr-persist/sessions/`。首次登录从当时的桌面开始记录。配置文件控制排除的窗口和布局选项。[hypr-persist 配置](.config/hypr/hypr-persist.toml) · [原生行为试用记录](desktop-session-packaging.md)
 
-桌面窗口恢复使用固定版本的 `omarchy-last-session`，`install.sh` 自动调用其独立安装器。支持普通 `reboot` 和 `shutdown -h 0`；机制、恢复范围与验收状态见 [桌面会话恢复](docs/desktop-session.md)。
+桌面环境同步脚本将本次登录的 Wayland 等变量传给用户服务和 tmux，然后启动 Polkit 代理，打开一个连接 `main` 的 Kitty。tmux 窗口和分屏继续由 resurrect 恢复。普通退出快捷键 `Alt+Backspace` 直接退出 Hyprland。[登录入口](.config/hypr/modules/autostart.lua)
 
 ## 双屏壁纸与热插拔
 

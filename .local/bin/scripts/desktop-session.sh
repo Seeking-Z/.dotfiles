@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lifecycle glue only; all window capture, matching and placement is upstream.
+# Desktop login and lifecycle glue; window capture and placement are upstream.
 set -euo pipefail
 
 tool="$HOME/.local/share/desktop-session/upstream/bin/omarchy-last-session"
@@ -90,17 +90,50 @@ freeze() {
     printf 'Preserved the automatic desktop snapshot before shutdown\n'
 }
 
+sync_environment() {
+    : "${WAYLAND_DISPLAY:?Run inside the current Wayland session}"
+    : "${HYPRLAND_INSTANCE_SIGNATURE:?Run inside the current Hyprland session}"
+    local -a names=(
+        WAYLAND_DISPLAY DISPLAY XAUTHORITY HYPRLAND_INSTANCE_SIGNATURE
+        XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_SESSION_ID
+        XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME
+        DBUS_SESSION_BUS_ADDRESS SSH_AUTH_SOCK
+        PIPEWIRE_REMOTE PULSE_SERVER PULSE_SINK PULSE_SOURCE
+        GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE
+        XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_THEME HYPRCURSOR_SIZE
+        LIBVA_DRIVER_NAME __GLX_VENDOR_LIBRARY_NAME NVD_BACKEND
+        GDK_BACKEND QT_QPA_PLATFORM SDL_VIDEODRIVER MOZ_ENABLE_WAYLAND
+    )
+    local name
+    local -a present=() absent=()
+    for name in "${names[@]}"; do
+        if [[ -v "$name" ]]; then present+=("$name"); else absent+=("$name"); fi
+    done
+    if (( ${#absent[@]} )); then
+        systemctl --user unset-environment "${absent[@]}" || return
+    fi
+    dbus-update-activation-environment --systemd "${present[@]}" DOTFILES_TMUX_DESKTOP_READY=1 || return
+
+    # A tmux server may survive a graphical logout. Refresh future panes too.
+    if tmux has-session -t '=main' 2>/dev/null; then
+        for name in "${present[@]}"; do
+            tmux set-environment -g "$name" "${!name}" \; set-environment -t '=main' "$name" "${!name}" || return
+        done
+        for name in "${absent[@]}"; do
+            tmux set-environment -gu "$name" \; set-environment -u -t '=main' "$name" || return
+        done
+    fi
+}
+
 # Sourceable helpers allow filesystem/lifecycle regression tests without a GUI.
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return; fi
 
 case "${1:-}" in
+    sync-environment)
+        sync_environment
+        ;;
     boot)
         require_tool
-        vars=()
-        for name in WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SESSION_BUS_ADDRESS; do
-            [[ ! -v "$name" ]] || vars+=("$name")
-        done
-        systemctl --user import-environment "${vars[@]}"
         # BindsTo pulls in the standard target; it forbids direct manual start.
         systemctl --user start desktop-shutdown.service
         systemctl --user start desktop-autosave.service
@@ -141,7 +174,7 @@ case "${1:-}" in
         exit 1
         ;;
     *)
-        printf 'Usage: %s {boot|restore|prepare|freeze|thaw|resume|logout}\n' "$0" >&2
+        printf 'Usage: %s {sync-environment|boot|restore|prepare|freeze|thaw|resume|logout}\n' "$0" >&2
         exit 2
         ;;
 esac

@@ -29,7 +29,9 @@ bash ~/.dotfiles/install-desktop-session.sh
 
 不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元由 continuum 生成。安装器为它链接 `tmux.service.d/restore.conf`：由该服务启动的服务器在启动阶段同步运行 resurrect，完成后 Kitty 才连接，避免恢复窗口时把登录客户端切到其他会话。已有 `~/tmux_no_auto_restore` 时跳过恢复。首次加载 `.tmux.conf` 时 TPM 安装插件，因此新机器首次启动仍需联网完成插件初始化。
 
-`autostart.lua` 调用 `desktop-session.sh boot`，导入本会话图形环境，先确保关机监听器持有延迟锁，再恢复并开始自动保存。登录终端由同一 autostart 回调独立启动。首次登录、空桌面快照或未安装桌面恢复工具时，仍会打开 Kitty/main。部署配置不复制 Chrome profile、私人桌面快照、tmux 记录或壁纸素材。
+`autostart.lua` 先从当前 Hyprland 进程启动 `desktop-session.sh sync-environment`，把本次登录的显示、音频、输入法、D-Bus 等桌面变量交给用户服务。tmux 服务等到这一步完成才恢复分屏，使用本次登录的显示地址。随后登录入口打开一个 Kitty 并连接 `main`，同时通过 `desktop-session.sh boot` 启动关机监听和桌面自动保存。首次登录、空桌面快照或未安装桌面恢复工具时，仍会打开 Kitty/main。
+
+同一次开机内重新登录时，如果 `main` 仍在运行，新建分屏会继承更新后的桌面环境。已经运行的 shell 保留启动时的环境，可以在新窗口继续使用。部署配置不复制 Chrome profile、私人桌面快照、tmux 记录或壁纸素材。
 
 桌面位置变化触发保存；标题等变化每 30 秒保存。窗口消失后等待 10 秒，避免短暂关闭过程覆盖完整桌面。上游守护进程启动后先等待 90 秒，这段时间依靠旧快照。系统关机保留最近自动快照，因此标题和浮动几何可能落后一个保存周期，关机前不足 10 秒刚关闭的窗口也可能重新出现；不承诺关机瞬间的全部状态。Alt+Backspace 是主动退出入口，仍会先立即保存当前桌面。
 

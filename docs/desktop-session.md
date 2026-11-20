@@ -27,7 +27,7 @@ bash ~/.dotfiles/install-desktop-session.sh
 
 `install.sh` 已自动调用这个独立安装器，因此新机器按 `install-packages.sh` → `install.sh` 部署。还需确保已安装 `python-gobject`，用于接收 logind 通知；当前包清单不再显式列出它，安装器会检查 GI 依赖并在缺失时停止。安装器下载固定提交至 `~/.local/share/desktop-session/upstream`，应用仓库中的 Chrome 视频驱动兼容补丁，链接本功能 INI、三个用户单元和既有脚本目录，执行 daemon-reload；不关闭或恢复当前应用，不自动更新上游。升级时重新核实补丁、Lua API、Chrome 会话和退出时序。
 
-不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元由 continuum 生成。安装器为它链接 `tmux.service.d/restore.conf`：由该服务启动的服务器在启动阶段同步运行 resurrect，完成后 Kitty 才连接，避免恢复窗口时把登录客户端切到其他会话。已有 `~/tmux_no_auto_restore` 时跳过恢复。首次加载 `.tmux.conf` 时 TPM 安装插件，因此新机器首次启动仍需联网完成插件初始化。
+不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元由 continuum 生成。安装器为它链接 `tmux.service.d/restore.conf`：由该服务启动的服务器在启动阶段同步运行 resurrect，完成后 Kitty 才连接，避免恢复窗口时把登录客户端切到其他会话。已有 `~/tmux_no_auto_restore` 时跳过恢复。首次部署由 `install.sh` 调用 `install-tmux-plugins.sh` 下载 TPM 和缺少的插件。中断后可单独重跑插件安装脚本，登录时直接加载已安装的插件。
 
 `autostart.lua` 先从当前 Hyprland 进程启动 `desktop-session.sh sync-environment`，把本次登录的显示、音频、输入法、D-Bus 等桌面变量交给用户服务。tmux 服务等到这一步完成才恢复分屏，使用本次登录的显示地址。随后登录入口打开一个 Kitty 并连接 `main`，同时通过 `desktop-session.sh boot` 启动关机监听和桌面自动保存。首次登录、空桌面快照或未安装桌面恢复工具时，仍会打开 Kitty/main。
 

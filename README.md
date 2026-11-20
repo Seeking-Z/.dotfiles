@@ -138,6 +138,7 @@
 | --- | --- |
 | `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
 | `./install.sh` | 部署配置链接、固定版本的桌面恢复工具及系统集成 |
+| `./install-tmux-plugins.sh` | 按已部署的 tmux 配置补装 TPM 和缺失插件，可单独重跑 |
 | `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
 
 软件包安装入口已从 `.local/bin/scripts/` 移至根目录，日常包清单更新脚本仍在原目录。
@@ -148,7 +149,7 @@
 ./install.sh
 ```
 
-脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。除会下载固定版本的桌面恢复工具外，发行版/AUR 软件包仍由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
+脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。脚本会下载缺失的 TPM、tmux 插件和固定版本的桌面恢复工具。发行版/AUR 软件包由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
 
 新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./install-packages.sh` 和 `./install.sh`。桌面恢复所需的 Python/GObject 依赖、固定上游版本、配置和三个用户服务都已包含在这条部署路径内。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
 
@@ -222,7 +223,7 @@ Hyprland 已关闭自带壁纸和启动标语。[wallpaper 模块](.config/hypr/
 
 [`.zshenv`](.zshenv) 默认设置了本地 `127.0.0.1:10808` 代理。新机器应先启动对应代理，或按实际网络修改代理配置，否则自动下载可能失败。
 
-Neovim 配置会获取 lazy.nvim 及其插件，tmux 配置可安装 TPM 及插件。这些操作需要网络，并会写入用户目录；Neovim 的其余初始化步骤见上文“Neovim 首次初始化”。
+Neovim 配置会获取 lazy.nvim 及其插件。tmux 的 Git 插件由部署脚本补齐，登录时加载已安装的插件。这些操作需要网络，并会写入用户目录；Neovim 的其余初始化步骤见上文“Neovim 首次初始化”。
 
 ## 修改规范
 

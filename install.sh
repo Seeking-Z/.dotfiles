@@ -38,6 +38,8 @@ for file in "${home_files[@]}"; do
     link "$dotfiles/$file" "$HOME/$file"
 done
 
+bash "$dotfiles/install-tmux-plugins.sh"
+
 
 # Codex configuration
 codex_configs=(

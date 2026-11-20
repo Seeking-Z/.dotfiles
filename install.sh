@@ -87,6 +87,16 @@ for config in "${configs[@]}"; do
     link "$dotfiles/.config/$config" "$HOME/.config/$config"
 done
 
+# aria2 reads its queue at startup, including on a fresh installation.
+aria2_queue="$HOME/.config/aria2-session"
+if [[ ! -e "$aria2_queue" && ! -L "$aria2_queue" ]]; then
+    (umask 077; set -C; : > "$aria2_queue") || [[ -f "$aria2_queue" ]]
+fi
+if [[ ! -f "$aria2_queue" ]]; then
+    printf 'Expected an aria2 queue file: %s\n' "$aria2_queue" >&2
+    exit 1
+fi
+
 # systemd user units
 for unit in "$dotfiles/.config/systemd/user"/*; do
     [ -f "$unit" ] || continue

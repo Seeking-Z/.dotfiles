@@ -17,7 +17,7 @@ import tempfile
 
 
 PAM_DIR = Path("/etc/pam.d")
-SOURCE = Path(__file__).resolve().parent / "system/pam.d/system-auth"
+SOURCE = Path(__file__).resolve().parents[1] / "system/pam.d/system-auth"
 BACKUP_NAME = ".dotfiles-system-auth.backup"
 
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-current=$(powerprofilesctl get)
+current=$(powerprofilesctl get) || exit $?
 
 case "$current" in
     balanced)
@@ -11,5 +11,9 @@ case "$current" in
         ;;
     power-saver)
         powerprofilesctl set balanced
+        ;;
+    *)
+        printf 'Unknown power profile: %s\n' "$current" >&2
+        exit 1
         ;;
 esac

@@ -1,13 +1,13 @@
 # PAM 的独立检查、应用和恢复
 
-[`install-pam.py`](../install-pam.py) 仅操作 `/etc/pam.d/system-auth`。默认只读，普通 [`install.sh`](../install.sh) 不调用它。工具使用 Linux 文件接口和 Python 标准库；没有安装其他依赖或修改认证策略的行为。
+[`scripts/install-pam.py`](../scripts/install-pam.py) 仅操作 `/etc/pam.d/system-auth`。默认只读，普通 [`install.sh`](../install.sh) 不调用它。工具使用 Linux 文件接口和 Python 标准库；没有安装其他依赖或修改认证策略的行为。
 
 ## 检查候选
 
 在仓库根目录运行：
 
 ```sh
-python3 install-pam.py check
+python3 scripts/install-pam.py check
 ```
 
 输出目标路径、备份位置、内容差异、权限摘要以及 `Current fingerprint` 和 `Candidate fingerprint`。指纹覆盖内容、所有者、权限和扩展属性，不只是文件内容的 SHA-256。仓库文件的所有者和权限不会部署到系统，候选继承当前系统文件的元数据。
@@ -21,7 +21,7 @@ python3 install-pam.py check
 使用上一步实际审阅结果中的两个值；下面的占位符不能直接用于执行：
 
 ```sh
-sudo python3 install-pam.py apply \
+sudo python3 scripts/install-pam.py apply \
   --expect-current '<Current fingerprint 的 64 位值>' \
   --expect-candidate '<Candidate fingerprint 的 64 位值>'
 ```
@@ -45,8 +45,8 @@ sudo python3 install-pam.py apply \
 从保留的 root 会话中检查恢复差异，填入此次恢复检查给出的两个指纹：
 
 ```sh
-python3 install-pam.py check-restore
-python3 install-pam.py restore \
+python3 scripts/install-pam.py check-restore
+python3 scripts/install-pam.py restore \
   --expect-current '<恢复检查的 Current fingerprint>' \
   --expect-candidate '<恢复检查的 Candidate fingerprint>'
 ```

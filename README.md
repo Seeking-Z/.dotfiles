@@ -21,13 +21,13 @@
 | [`.oh-my-zsh/custom/`](.oh-my-zsh/custom/) | Oh My Zsh 自定义目录中的示例扩展 |
 | [`.codex/agents/`](.codex/agents/) 与 [`.codex/AGENTS.md`](.codex/AGENTS.md) | Codex 个人规范模块及查阅入口 |
 | [`install.sh`](install.sh) | 将仓库中的配置链接或复制到用户目录及系统位置的部署脚本 |
-| [`install-packages.sh`](install-packages.sh) | 按软件包清单安装依赖 |
-| [`install-pam.py`](install-pam.py) | 独立检查、部署和恢复 PAM 配置 |
+| [`scripts/install-packages.sh`](scripts/install-packages.sh) | 按软件包清单安装依赖 |
+| [`scripts/install-pam.py`](scripts/install-pam.py) | 独立检查、部署和恢复 PAM 配置 |
 | [`lib/`](lib/) | 安装脚本使用的辅助函数 |
 | [`docs/`](docs/) | 长期使用与恢复说明 |
 | [`LICENSE`](LICENSE) | 仓库许可 |
 
-[`electron-flags.conf`](.config/electron-flags.conf) 和 [`user-dirs.dirs`](.config/user-dirs.dirs) 也是用户应用配置的一部分。
+[`electron-flags.conf`](.config/electron-flags.conf) 通过软链接部署。[`user-dirs.dirs`](.config/user-dirs.dirs) 是首次部署模板，只在目标缺失时复制。已有文件保留本机 XDG 用户目录选择。
 
 ## 快捷键清单
 
@@ -127,7 +127,7 @@
 
 ## 部署
 
-部署前先阅读 [`install.sh`](install.sh)，并确认脚本中的目标路径和操作适用于当前机器。脚本会建立配置链接：已正确链接的目标直接跳过；普通文件或目录仅在同名 `.bak` 不存在时备份一次。如果 `.bak` 已存在（包括悬空链接），脚本报错停止，保留目标和备份，由你决定合并或清理后再运行。遇到指向错误位置的符号链接时仍会删除并重建。脚本还会启用用户级 `ssh-agent` 服务，并可能通过 `sudo` 安装 pacman hook 或创建系统链接。
+部署前先阅读 [`install.sh`](install.sh)，并确认脚本中的目标路径和操作适用于当前机器。脚本会建立配置链接：已正确链接的目标直接跳过；普通文件或目录仅在同名 `.bak` 不存在时备份一次。如果 `.bak` 已存在（包括悬空链接），脚本报错停止，保留目标和备份，由你决定合并或清理后再运行。指向错误位置的符号链接会直接替换，避免重建失败时丢失原链接。脚本还会启用用户级 `ssh-agent` 服务，并可能通过 `sudo` 安装 pacman hook 或创建 v2rayN 系统链接。若 `/usr/bin/v2rayn` 已被占用，则保留该入口。
 
 部署 pacman hook 时，安装器先展开模板。内容与已安装文件相同就跳过，有差异就先将原文件备份到同目录的 `<文件名>.bak.<唯一后缀>`，再原子替换。若同名目标是符号链接（例如指向 `/dev/null` 以禁用 hook），安装器会报错并保留链接。
 
@@ -135,13 +135,13 @@
 
 | 命令 | 用途 |
 | --- | --- |
-| `./install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
+| `./scripts/install-packages.sh` | 安装软件包清单中的依赖，可能请求 sudo 权限 |
 | `./install.sh` | 部署配置链接、tmux 插件及系统集成 |
-| `./install-tmux-plugins.sh` | 按已部署的 tmux 配置补装 TPM 和缺失插件，可单独重跑 |
-| `./verify-hyprland.sh` | 独立校验 Hyprland 配置，列出加载失败的模块。配置部署会在建立链接前执行此检查 |
-| `./install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
+| `./scripts/install-tmux-plugins.sh` | 按已部署的 tmux 配置补装 TPM 和缺失插件，可单独重跑 |
+| `./scripts/verify-hyprland.sh` | 独立校验 Hyprland 配置，列出加载失败的模块。配置部署会在建立链接前执行此检查 |
+| `./scripts/install-pam.py check` | 只读检查 PAM 差异；应用与恢复见下方独立说明 |
 
-软件包安装入口已从 `.local/bin/scripts/` 移至根目录，日常包清单更新脚本仍在原目录。
+仓库维护命令集中在 `scripts/`。桌面快捷键和 pacman hook 使用的命令位于 `.local/bin/scripts/`。
 
 确认这些操作符合预期后，从仓库根目录运行配置部署：
 
@@ -149,9 +149,9 @@
 ./install.sh
 ```
 
-脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。脚本会下载缺失的 TPM 和 tmux 插件。发行版/AUR 软件包由 `install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
+脚本在开始写入前说明本次部署范围，结束时显示“Configuration deployment completed”。脚本会下载缺失的 TPM 和 tmux 插件。发行版/AUR 软件包由 `scripts/install-packages.sh` 安装；Neovim 工具及 PAM 另有入口。这个完成状态不代表整机环境全部安装完成。
 
-新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./install-packages.sh` 和 `./install.sh`。桌面恢复工具 `hypr-persist` 由 AUR 包清单安装。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
+新 Arch 机器快速重建配置与依赖：将仓库克隆到 `~/.dotfiles`，先审核 `packages/` 中 AMD/NVIDIA、内核等硬件相关条目，再依次运行 `./scripts/install-packages.sh` 和 `./install.sh`。桌面恢复工具 `hypr-persist` 由 AUR 包清单安装。机器自己的 tmux 用户服务由 continuum 管理；不复制旧机器的 `hyprland-session.target`。浏览器资料、私人桌面快照、tmux 会话记录和壁纸素材不属于配置部署。
 
 SSH agent 服务只执行 `enable`，不保证当前会话已经启动；新登录会话由用户 systemd 启动它，需要立即使用时可执行 `systemctl --user start ssh-agent.service`。Bash/Zsh 保留继承的 `SSH_AUTH_SOCK`；缺省时才根据有效的 `$XDG_RUNTIME_DIR` 设置本机 socket。
 
@@ -171,7 +171,7 @@ Git 管理仓库内已提交配置的历史；这份 `.bak` 用于保留安装�
 **普通安装不再写入 PAM。** 需要部署仓库的认证配置时，先运行只读检查：
 
 ```sh
-python3 install-pam.py check
+python3 scripts/install-pam.py check
 ```
 
 独立入口限定操作 `/etc/pam.d/system-auth`，显式应用需要传入检查结果中的两个指纹；备份、应用和恢复步骤见 [PAM 部署说明](docs/pam-deployment.md)。
@@ -179,7 +179,7 @@ python3 install-pam.py check
 ## 软件包清单
 
 - [`packages/pacman.txt`](packages/pacman.txt) 和 [`packages/aur.txt`](packages/aur.txt) 分别记录显式安装的同步仓库包和外国包；后者可能包含本地构建包，不能保证每一项都能从 AUR 获取。
-- [`install-packages.sh`](install-packages.sh) 在安装前固定两份输入；安装期间 hook 明确跳过刷新，避免中间事务缩减 AUR 清单。脚本可能调用 `sudo`，在外国包清单非空且缺少 yay 时下载、构建它。缺失清单会在安装前报错，空清单跳过对应阶段。
+- [`scripts/install-packages.sh`](scripts/install-packages.sh) 在安装前固定两份输入；安装期间 hook 明确跳过刷新，避免中间事务缩减 AUR 清单。脚本可能调用 `sudo`，在外国包清单非空且缺少 yay 时下载、构建它。缺失清单会在安装前报错，空清单跳过对应阶段。
 - [`.local/bin/scripts/update-packages.sh`](.local/bin/scripts/update-packages.sh) 使用 pacman 查询两类包，全部查询和排序成功后才逐个原子替换文件。查询失败保留两份旧清单；两个文件并非跨文件掉电事务，发布阶段失败会报告已更新的文件。运行后应检查 Git 差异，再决定是否保留。
 
 两脚本使用同一目录锁；安装期间或另一轮更新期间，hook 立即跳过，不等待锁。安装结束不会自动刷新清单；失败时保留源清单，已成功安装的软件不会自动卸载。需要重新记录当前机器状态时，单独执行 `bash "$HOME/.dotfiles/.local/bin/scripts/update-packages.sh"`。快照仅用于本次安装并在结束时清理，不增加长期备份。
@@ -199,7 +199,9 @@ python3 install-pam.py check
 
 ## Hyprland 会话说明
 
-Hyprland 登录时执行一次 `hypr-persist`。它从自己的快照恢复窗口，并按 30 秒间隔保存到 `~/.local/share/hypr-persist/sessions/`。首次登录从当时的桌面开始记录。配置文件控制排除的窗口和布局选项。[hypr-persist 配置](.config/hypr/hypr-persist.toml) · [原生行为试用记录](desktop-session-packaging.md)
+Hyprland 登录时执行一次 `hypr-persist`。它从自己的快照恢复窗口，并按 30 秒间隔保存到 `~/.local/share/hypr-persist/sessions/`。首次登录从当时的桌面开始记录。配置文件控制排除的窗口和布局选项。[hypr-persist 配置](.config/hypr/hypr-persist.toml)
+
+在嵌套 Hyprland 0.57.2 中试用 hypr-persist 0.1.2-1 时，Chrome 多窗口恢复出现过窗口缺失和工作区错位。关闭布局与尺寸恢复后仍观察到工作区错位。若 Chrome 先于保存进程退出，最后一次保存可能覆盖包含 Chrome 窗口的快照。试用模拟了退出顺序，未覆盖整机重启。
 
 桌面环境同步脚本将本次登录的 Wayland 等变量传给用户服务和 tmux，然后启动 Polkit 代理，打开一个连接 `main` 的 Kitty。tmux 窗口和分屏继续由 resurrect 恢复。普通退出快捷键 `Alt+Backspace` 直接退出 Hyprland。[登录入口](.config/hypr/modules/autostart.lua)
 

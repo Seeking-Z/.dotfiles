@@ -42,7 +42,9 @@ link() {
             printf 'Already linked: %s\n' "$target"
             return 0
         fi
-        rm -- "$target" || return 1
+        ln -sfT -- "$source" "$target" || return 1
+        printf 'Relinked: %s -> %s\n' "$target" "$source"
+        return 0
     fi
 
     backup "$target" || return 1

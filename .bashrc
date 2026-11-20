@@ -32,7 +32,7 @@ path_append() {
 }
 
 path_append "$HOME/.local/bin/scripts"
-path_append "$HOME/.local/bin/"
+path_append "$HOME/.local/bin"
 
 export PATH
 

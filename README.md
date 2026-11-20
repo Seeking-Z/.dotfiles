@@ -210,6 +210,8 @@ Waypaper 的 [config.ini](.config/waypaper/config.ini) 由仓库管理，`instal
 
 Hyprland 已关闭自带壁纸和启动标语。[wallpaper 模块](.config/hypr/modules/wallpaper.lua) 在登录时立即调用[恢复脚本](.local/bin/scripts/restore-wallpaper.py)。登录后接入或拔出屏幕时，从最后一次变化起等待 1 秒再恢复。脚本读取 Waypaper 保存的设置；使用 `linux-wallpaperengine` 时，清理旧渲染实例，为当前连接的每块屏幕分别恢复壁纸，不改写拔出屏幕的保存记录。明确指定屏幕的壁纸优先于 `All`。
 
+素材缺失时，恢复脚本会记录屏幕名和文件路径，继续恢复其他有素材的屏幕。如果已有渲染进程同时为缺素材的屏幕提供壁纸，会保留该共享实例；素材补齐后再次恢复即可。
+
 当前实现复用 Waypaper 2.9 的 Python 配置与后端接口；升级 Waypaper 后若恢复报错，应检查这两个接口。手动恢复可在桌面终端执行 `python3 ~/.local/bin/scripts/restore-wallpaper.py`。诊断屏幕识别使用 `hyprctl monitors -j`，检查重复壁纸图层使用 `hyprctl layers -j`。
 
 两屏使用不同壁纸时，在 Waypaper 中分别选择 `eDP-1`（内屏）和 `HDMI-A-1`（副屏）再选壁纸；选择 `All` 会重新保存共用壁纸。如果窗口保留了拔插前的屏幕列表，关闭后从当前桌面重新打开。验收时检查单屏、重接双屏及连续拔插后各屏只有一个壁纸图层，且副屏保留原分配。

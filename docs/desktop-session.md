@@ -11,7 +11,7 @@
 | 应用 | 恢复职责与边界 |
 | --- | --- |
 | Chrome | Chrome 自身恢复普通窗口及标签页；工具以标题匹配，把多个窗口移回保存的工作区。相同标题、页面标题变化会降低匹配可靠性；无痕窗口不作为持久会话。 |
-| Kitty/tmux | 工具恢复 Kitty 工作区和 tmux 启动命令；现有 resurrect/continuum 恢复 tmux 内部内容。已验证 `new-session -A -s main` 这类用法。启动后切换到其他 tmux session，工具仍可能重放旧的启动目标，不能承诺任意多会话映射。 |
+| Kitty/tmux | Hyprland 登录时打开一个 Kitty，执行 `tmux new-session -A -s main`。桌面快照跳过普通 Kitty 和翻译弹窗。tmux 的窗口与分屏由 resurrect 恢复，其他会话仍可在 tmux 中选择。 |
 | Zathura | 恢复应用及工作区；不要求当前文档。命令行带文件名时上游可能重新打开它；应用内后来打开或切换的文档不保证恢复。 |
 | 壁纸 | 继续由现有 Waypaper 恢复模块处理。 |
 
@@ -27,9 +27,9 @@ bash ~/.dotfiles/install-desktop-session.sh
 
 `install.sh` 已自动调用这个独立安装器，因此新机器按 `install-packages.sh` → `install.sh` 部署。还需确保已安装 `python-gobject`，用于接收 logind 通知；当前包清单不再显式列出它，安装器会检查 GI 依赖并在缺失时停止。安装器下载固定提交至 `~/.local/share/desktop-session/upstream`，应用仓库中的 Chrome 视频驱动兼容补丁，链接本功能 INI、三个用户单元和既有脚本目录，执行 daemon-reload；不关闭或恢复当前应用，不自动更新上游。升级时重新核实补丁、Lua API、Chrome 会话和退出时序。
 
-不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元继续由 continuum 生成/管理，已有单元不覆盖。首次加载 `.tmux.conf` 时 TPM 安装插件，因此新机器首次启动仍需联网完成插件初始化。
+不需要克隆 `hyprland-session.target` 或 tmux 用户服务。恢复与监听服务以 `BindsTo` 拉起 systemd 自带的 `graphical-session.target`（该标准 target 禁止直接手动 start）；机器自己的 tmux 单元由 continuum 生成。安装器为它链接 `tmux.service.d/restore.conf`：由该服务启动的服务器在启动阶段同步运行 resurrect，完成后 Kitty 才连接，避免恢复窗口时把登录客户端切到其他会话。已有 `~/tmux_no_auto_restore` 时跳过恢复。首次加载 `.tmux.conf` 时 TPM 安装插件，因此新机器首次启动仍需联网完成插件初始化。
 
-`autostart.lua` 调用 `desktop-session.sh boot`，导入本会话图形环境，先确保关机监听器持有延迟锁，再恢复并开始自动保存。首次没有快照时仍打开 Kitty/main；主动保存的空桌面不会强行打开 Kitty。缺少安装依赖时保留 Kitty 启动并报错。部署配置不复制 Chrome profile、私人桌面快照、tmux 记录或壁纸素材。
+`autostart.lua` 调用 `desktop-session.sh boot`，导入本会话图形环境，先确保关机监听器持有延迟锁，再恢复并开始自动保存。登录终端由同一 autostart 回调独立启动。首次登录、空桌面快照或未安装桌面恢复工具时，仍会打开 Kitty/main。部署配置不复制 Chrome profile、私人桌面快照、tmux 记录或壁纸素材。
 
 桌面位置变化触发保存；标题等变化每 30 秒保存。窗口消失后等待 10 秒，避免短暂关闭过程覆盖完整桌面。上游守护进程启动后先等待 90 秒，这段时间依靠旧快照。系统关机保留最近自动快照，因此标题和浮动几何可能落后一个保存周期，关机前不足 10 秒刚关闭的窗口也可能重新出现；不承诺关机瞬间的全部状态。Alt+Backspace 是主动退出入口，仍会先立即保存当前桌面。
 
@@ -62,7 +62,7 @@ journalctl --user -u desktop-restore.service -u desktop-autosave.service -u desk
 
 日志可能包含窗口标题，只在本机排障。不要上传私人快照或完整日志。恢复失败时先停止 autosave，再检查状态副本和日志；人工重试上游 `restore` 可能重复打开窗口。`restore --login` 每个 Hyprland 实例只尝试一次，配置 reload 不会再次执行启动事件。
 
-回退本次关机接入：停止 `desktop-shutdown.service`，移除 boot 中启动它的调用；自动保存仍可使用，普通关机退回最近自动快照。完全回退桌面恢复则停止三个服务，将 autostart 的 boot 改回 Kitty/main，将 Alt+Backspace 改回普通退出。保留机器原有会话生命周期配置和私人状态；不需要删除 Chrome、tmux 或壁纸数据。
+回退本次关机接入：停止 `desktop-shutdown.service`，移除 boot 中启动它的调用；自动保存仍可使用，普通关机退回最近自动快照。完全回退桌面恢复则停止三个服务，移除 autostart 中的 boot 调用，保留已有的 Kitty/main 启动项，将 Alt+Backspace 改回普通退出。保留机器原有会话生命周期配置和私人状态；不需要删除 Chrome、tmux 或壁纸数据。
 
 ## 验证与交付状态
 

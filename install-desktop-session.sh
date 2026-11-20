@@ -29,6 +29,7 @@ link "$root/.config/omarchy/last-session.ini" "$HOME/.config/omarchy/last-sessio
 for unit in desktop-restore.service desktop-autosave.service desktop-shutdown.service; do
     link "$root/.config/systemd/user/$unit" "$HOME/.config/systemd/user/$unit"
 done
+link "$root/.config/systemd/user/tmux.service.d/restore.conf" "$HOME/.config/systemd/user/tmux.service.d/restore.conf"
 link "$root/.local/bin/scripts" "$HOME/.local/bin/scripts"
 systemctl --user daemon-reload
 printf 'Installed pinned desktop restore; next Hyprland login activates it.\n'

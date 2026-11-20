@@ -19,6 +19,8 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("v2rayn")
 	--	hl.exec_cmd("cc-switch")
 	hl.exec_cmd("aria2c")
+	-- A newly installed machine may not have continuum's user unit yet.
+	hl.exec_cmd([[kitty -e sh -c 'if systemctl --user cat tmux.service >/dev/null 2>&1; then systemctl --user start tmux.service || exit 1; fi; exec tmux new-session -A -s main']])
 	hl.exec_cmd('"$HOME/.local/bin/scripts/desktop-session.sh" boot')
 	hl.exec_cmd("echo 'Xft.dpi:144' | xrdb -merge")
 end)

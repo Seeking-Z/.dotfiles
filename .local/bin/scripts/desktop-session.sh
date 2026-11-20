@@ -68,10 +68,7 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return; fi
 
 case "${1:-}" in
     boot)
-        if ! require_tool; then
-            kitty -e tmux new-session -A -s main &
-            exit 1
-        fi
+        require_tool
         vars=()
         for name in WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SESSION_BUS_ADDRESS; do
             [[ ! -v "$name" ]] || vars+=("$name")
@@ -89,8 +86,6 @@ case "${1:-}" in
             validate_snapshot "$state/session.json"
             exec "$tool" restore --login
         fi
-        # First installation only. An intentionally saved empty desktop stays empty.
-        kitty -e tmux new-session -A -s main &
         ;;
     prepare)
         prepare

@@ -36,7 +36,23 @@ cd "$HOME/.dotfiles"
 ./scripts/install-packages.sh && ./install.sh
 ```
 
+软件包脚本按目标机 CPU 选择微码，Intel 使用 `intel-ucode`，AMD 使用 `amd-ucode`。自动检测失败时会在安装前退出。核对 CPU 后可运行 `./scripts/install-packages.sh --microcode=intel` 或使用 `--microcode=amd`，也可用 `--microcode=skip` 跳过此次微码安装。已识别的非 x86 架构自动跳过微码，其他包仍需按目标架构核对。
+
 看到 `Configuration deployment completed.` 后，用 `readlink ~/.config/hypr` 核对链接应指向 `~/.dotfiles/.config/hypr`，用 `systemctl --user is-enabled ssh-agent.service` 确认输出 `enabled`。当前会话若需要立即使用 agent，执行 `systemctl --user start ssh-agent.service`。已有 XDG 用户目录设置会保留，只有缺失时才复制模板。PAM 认证配置有独立的[检查与恢复入口](docs/pam-deployment.md)。
+
+### 系统服务验收
+
+在目标机上检查需要的服务。NetworkManager 管理网络，bluetooth 提供蓝牙，sddm 提供图形登录，power-profiles-daemon 支持电源模式切换。
+
+```sh
+for unit in NetworkManager bluetooth sddm power-profiles-daemon; do
+    printf '%s\n' "$unit.service"
+    systemctl is-enabled "$unit.service"
+    systemctl is-active "$unit.service"
+done
+```
+
+`enabled` 表示已配置开机启动，`active` 表示当前正在运行。按目标机的网络管理器、显示管理器和硬件用途决定启用项。
 
 ## 首次启动
 

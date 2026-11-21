@@ -1,4 +1,3 @@
-cc-switch-bin
 google-chrome
 hypr-persist
 linux-wallpaperengine-git

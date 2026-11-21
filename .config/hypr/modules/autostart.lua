@@ -16,7 +16,6 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --watch cliphist store")
 	hl.exec_cmd("fcitx5")
 	hl.exec_cmd("v2rayn")
-	--	hl.exec_cmd("cc-switch")
 	hl.exec_cmd("aria2c")
 	hl.exec_cmd("hypr-persist")
 	-- Import the compositor's environment before starting user services or restoring panes.

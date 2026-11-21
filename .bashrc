@@ -41,8 +41,3 @@ export PATH
 export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
 
 set -o vi
-
-# llm via cc-switch with Nvidia model
-llm-nvidia() {
-    llm openai endpoint http://127.0.0.1:15721/v1 -m nvidia/nemotron-3-ultra-550b-a55b "$@"
-}

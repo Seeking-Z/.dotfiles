@@ -2,6 +2,20 @@
 
 set -euo pipefail
 
+microcode=auto
+if (( $# )); then
+    case "$1" in
+        --microcode=auto|--microcode=intel|--microcode=amd|--microcode=skip)
+            microcode=${1#--microcode=}
+            shift
+            ;;
+    esac
+    if (( $# )); then
+        echo "Usage: $0 [--microcode=auto|intel|amd|skip]" >&2
+        exit 2
+    fi
+fi
+
 pkg_dir="$HOME/.dotfiles/packages"
 
 if (( EUID == 0 )); then
@@ -45,6 +59,35 @@ for name in pacman.txt aur.txt; do
     cp -- "$pkg_dir/$name" "$stage/$name" 9<&-
 done
 
+arch=$(uname -m) || arch=unknown
+vendor=unknown
+case "$arch" in
+    x86_64|amd64|i?86)
+        vendor=$(awk -F: '/^vendor_id[[:space:]]*:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }' /proc/cpuinfo) || vendor=unknown
+        if [[ $microcode == auto ]]; then
+            case "$vendor" in
+                GenuineIntel) microcode=intel ;;
+                AuthenticAMD) microcode=amd ;;
+            esac
+        fi
+        ;;
+    aarch64*|arm*|riscv*|ppc*|powerpc*|s390*|loongarch*|mips*|sparc*)
+        case "$microcode" in
+            auto|skip) microcode=skip ;;
+            *) echo "Cannot select x86 microcode on $arch." >&2; exit 2 ;;
+        esac
+        ;;
+esac
+if [[ $microcode == auto ]]; then
+    echo "Cannot select microcode for arch=$arch vendor=${vendor:-unknown}. Retry with --microcode=intel, --microcode=amd or --microcode=skip." >&2
+    exit 2
+fi
+echo "CPU arch=$arch vendor=${vendor:-unknown}, microcode=$microcode"
+awk '$0 != "intel-ucode" && $0 != "amd-ucode"' "$stage/pacman.txt" > "$stage/official.txt"
+if [[ $microcode != skip ]]; then
+    printf '%s\n' "$microcode-ucode" >> "$stage/official.txt"
+fi
+
 install_yay() {
     if command -v yay >/dev/null 2>&1; then
         return
@@ -56,8 +99,8 @@ install_yay() {
 }
 
 echo "Installing packages from fixed input lists; automatic list updates are paused."
-if [[ -s "$stage/pacman.txt" ]]; then
-    sudo pacman -S --needed - < "$stage/pacman.txt" 9<&-
+if [[ -s "$stage/official.txt" ]]; then
+    sudo pacman -S --needed - < "$stage/official.txt" 9<&-
 else
     echo "Official package list is empty; skipping."
 fi

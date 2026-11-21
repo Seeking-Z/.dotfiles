@@ -52,7 +52,6 @@ npm
 nvidia-open-dkms
 nvidia-utils
 nwg-look
-ollama-cuda
 openai-codex
 openssh
 os-prober

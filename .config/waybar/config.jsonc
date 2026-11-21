@@ -19,6 +19,5 @@
     "group/connections",
     "battery",
     "group/tray-group"
-    //    "custom/tray-arrow"
   ]
 }

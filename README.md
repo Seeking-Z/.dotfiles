@@ -189,12 +189,12 @@ git diff -- packages/
 ### 桌面会话与壁纸排障
 
 - **改完 Hyprland 配置**，先运行 `./scripts/verify-hyprland.sh`。看到 `config ok` 后，在当前桌面按 `Super+R` 重载。[校验入口](scripts/verify-hyprland.sh)
-- **窗口恢复不完整**，检查 `~/.local/share/hypr-persist/sessions/` 中的快照。hypr-persist 每 30 秒保存桌面窗口；tmux 分屏由 resurrect 恢复。在嵌套 Hyprland 0.57.2 与 hypr-persist 0.1.2-1 的试用中，Chrome 多窗口出现过缺失和工作区错位，Chrome 先退出也可能让最后一次保存覆盖原快照。该试用未验证整机重启。[恢复配置](.config/hypr/hypr-persist.toml)
-- **外屏壁纸不对**，用 `hyprctl monitors -j` 查看实际输出名，在 Waypaper 里分别为两块屏幕选图；选 `All` 会保存共用壁纸。设置会写回仓库。补齐缺失的素材后执行 `python3 ~/.local/bin/scripts/restore-wallpaper.py`，用 `hyprctl layers -j` 检查各屏壁纸图层。显示器变化后会等待 1 秒再恢复；双屏显示已验证，物理拔插仍待现场验证。[壁纸触发逻辑](.config/hypr/modules/wallpaper.lua) · [恢复脚本](.local/bin/scripts/restore-wallpaper.py)
+- **窗口恢复不完整**，检查 `~/.local/share/hypr-persist/sessions/` 中的快照。hypr-persist 每 30 秒保存桌面窗口；tmux 分屏由 resurrect 恢复。如果 Chrome 在桌面会话结束前退出，最后一次保存可能覆盖原快照。[恢复配置](.config/hypr/hypr-persist.toml)
+- **外屏壁纸不对**，用 `hyprctl monitors -j` 查看实际输出名，在 Waypaper 里分别为两块屏幕选图；选 `All` 会保存共用壁纸。设置会写回仓库。补齐缺失的素材后执行 `python3 ~/.local/bin/scripts/restore-wallpaper.py`，用 `hyprctl layers -j` 检查各屏壁纸图层。显示器变化后会等待 1 秒再恢复。[壁纸触发逻辑](.config/hypr/modules/wallpaper.lua) · [恢复脚本](.local/bin/scripts/restore-wallpaper.py)
 
 ## 测试
 
-在装有 Python 3 和 tmux 的环境里，从仓库根目录运行 `python3 -B -m unittest discover -s tests`。这 7 项测试供修改脚本后手动运行，正常部署和登录时均不会触发。
+在装有 Python 3 和 tmux 的环境里，从仓库根目录运行 `python3 -B -m unittest discover -s tests`。
 
 | 测试文件 | 验证行为 |
 | --- | --- |

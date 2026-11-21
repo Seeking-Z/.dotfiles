@@ -131,11 +131,3 @@ fi
 
 # Vim mode
 bindkey -v
-
-# LLM via cc-switch with Nvidia model
-# llm-nvidia() {
-#     llm openai endpoint \
-#         http://127.0.0.1:15721/v1 \
-#         -m nvidia/nemotron-3-ultra-550b-a55b \
-#         "$@"
-# }

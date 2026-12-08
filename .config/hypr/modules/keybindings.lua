@@ -132,4 +132,4 @@ hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(programs.terminal .. " -e nmt
 hl.bind("SUPER + P", hl.dsp.exec_cmd("toggle-power.sh"))
 
 -- Clipboard
-hl.bind("SUPER" .. " + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd("select-clipboard-history.sh"), { description = "Select clipboard history item" })

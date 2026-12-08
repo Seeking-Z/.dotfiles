@@ -31,6 +31,7 @@ hyprland
 hyprlauncher
 hyprlock
 hyprpolkitagent
+inotify-tools
 iwd
 keyd
 kitty
@@ -85,6 +86,8 @@ ttf-nerd-fonts-symbols
 ttf-nerd-fonts-symbols-mono
 ufw
 vim
+virtualbox
+virtualbox-host-dkms
 waybar
 wine
 wine-gecko

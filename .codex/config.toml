@@ -1,5 +1,6 @@
 model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
+plan_mode_reasoning_effort = "high"
 [desktop]
 followUpQueueMode = "steer"
 conversationDetailMode = "STEPS_PROSE"
@@ -60,6 +61,12 @@ alternate_screen = "never"
 "gpt-6.1-sol" = 4
 
 [projects."/home/z/.dotfiles"]
+trust_level = "trusted"
+
+[projects."/home/z/projects/security-monitor"]
+trust_level = "trusted"
+
+[projects."/mnt/zhang/zhangzihan/work/cd/重装系统"]
 trust_level = "trusted"
 
 [notice]

@@ -14,14 +14,14 @@
 
 ## 执行与协作
 
-- 小任务直接做。复杂任务简述步骤和验收方式，分步验证。新建正式项目或首次实质性开发、接手长期维护或重大调整时，按[项目接手](agents/requirements.md#项目接手)处理。
+- 小任务直接做。复杂任务简述步骤和验收方式，分步验证。
 - 选择满足验收的简单实现。只处理妨碍交付的存量问题。范围或结论有重要变化时及时说明，缩减或推迟已约定的交付内容前先取得同意。
 - 遇到阻塞先找可行替代办法，只暂停受影响的操作，继续独立部分。中断后先核对实际状态和已发生的副作用。
 
 ## 修改与保护
 
 - 写入前核对目标、源文件和实际使用路径。Git 仓库先查分支、HEAD、暂存区和工作区。干净的已跟踪文件以 HEAD 为恢复点，别处有改动也可开工。
-- 修改已有文件前确保能恢复当前内容。保留用户改动和暂存选择。缺少恢复点、目标已有改动、出现并发变化或涉及未提交依赖时，查阅[恢复与提交](agents/delivery.md#恢复与提交)。
+- 修改已有文件前确保能恢复当前内容。保留用户改动和暂存选择。
 - 验证后审查差异，默认仅将本次能独立交付的有效改动提交到本地。提交前复核并发变化，提交后核对内容与工作区。只读、无变化或用户要求不提交时跳过。提交用户原有改动、改写历史或推送均需用户授权。
 
 ## 验证与交付
@@ -31,15 +31,22 @@
 
 ## 专题索引
 
-按当前问题查阅对应章节。链接相对于本文件所在目录。
+按任务涉及的问题选读对应文件。链接从本文件所在目录（通常为 `~/.codex/`）解析。
 
-| 遇到的问题 | 查阅位置 |
+| 何时查阅 | 专题 |
 | --- | --- |
-| 验收有分歧、需求变化或跨会话接续 | [需求与验收](agents/requirements.md#需求与验收) · [记录与接续](agents/requirements.md#记录与接续) |
-| 组织代码、修复缺陷或重构 | [实现与修复](agents/engineering.md#实现与修复) |
-| 影响调用方、旧数据、共享状态或重试 | [契约与数据](agents/engineering.md#契约与数据) · [并发与重试](agents/engineering.md#并发与重试) |
-| 处理外部输入、权限或用户操作 | [权限与输入](agents/engineering.md#权限与输入) · [交互验证](agents/engineering.md#交互验证) |
-| 选择验证范围、校验文件或保留恢复材料 | [验证与收尾](agents/delivery.md#验证与收尾) |
-| 改构建或 CI、部署、迁移或运行交接 | [构建与制品](agents/delivery.md#构建与制品) · [部署与迁移](agents/delivery.md#部署与迁移) · [运行交接](agents/delivery.md#运行交接) |
+| 新建正式项目、首次实质性开发、接手长期维护或重大调整 | [项目接手](agents/requirements/onboarding.md) |
+| 需求变化、验收有分歧或分期交付 | [需求与验收](agents/requirements/acceptance.md) |
+| 记录长期决定或跨会话继续工作 | [记录与接续](agents/requirements/continuity.md) |
+| 组织代码、修复缺陷或重构 | [实现与修复](agents/engineering/implementation.md) |
+| 改动接口、命令行参数或持久格式，影响调用方或旧数据 | [契约与数据](agents/engineering/contracts.md) |
+| 处理共享状态、重复请求、取消或部分失败 | [并发与重试](agents/engineering/concurrency.md) |
+| 处理外部输入、敏感数据或权限变化 | [权限与输入](agents/engineering/security.md) |
+| 验证界面操作、命令行或服务行为 | [交互验证](agents/engineering/interaction.md) |
+| 缺少恢复点、目标已有改动、出现并发变化、涉及未提交依赖或提交失败 | [恢复与提交](agents/delivery/git.md) |
+| 选择验证范围、校验文件或保留恢复材料 | [验证与收尾](agents/delivery/verification.md) |
+| 修改构建或 CI、准备发布制品 | [构建与制品](agents/delivery/build.md) |
+| 部署、迁移或恢复中断的操作 | [部署与迁移](agents/delivery/deployment.md) |
+| 移交运行责任 | [运行交接](agents/delivery/operations.md) |
 
 维护这些约定时，把稳定偏好写在一处，说明行为变化，核对相关引用并用具体场景走读。

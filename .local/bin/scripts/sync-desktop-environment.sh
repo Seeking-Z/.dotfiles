@@ -24,12 +24,24 @@ if (( ${#absent[@]} )); then
 fi
 dbus-update-activation-environment --systemd "${present[@]}" DOTFILES_TMUX_DESKTOP_READY=1
 
-# A tmux server may survive a graphical logout. Refresh future panes too.
-if tmux has-session -t '=main' 2>/dev/null; then
+# New sessions inherit the server environment. Surviving sessions can override it.
+sync_tmux_environment() {
+    local name
     for name in "${present[@]}"; do
-        tmux set-environment -g "$name" "${!name}" \; set-environment -t '=main' "$name" "${!name}"
+        tmux set-environment "$@" "$name" "${!name}" || return 1
     done
     for name in "${absent[@]}"; do
-        tmux set-environment -gu "$name" \; set-environment -u -t '=main' "$name"
+        tmux set-environment -u "$@" "$name" || return 1
     done
+}
+
+if sessions=$(tmux list-sessions -F '#{session_id}' 2>/dev/null); then
+    sync_tmux_environment -g
+    while IFS= read -r session; do
+        [[ -n $session ]] || continue
+        # A session may close while the login is in progress.
+        if ! sync_tmux_environment -t "$session" && tmux has-session -t "$session" 2>/dev/null; then
+            exit 1
+        fi
+    done <<< "$sessions"
 fi

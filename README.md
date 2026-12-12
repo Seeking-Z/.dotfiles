@@ -32,6 +32,10 @@ cd "$HOME/.dotfiles"
 
 **新机同时恢复软件包和配置。** 软件包脚本先用 pacman 安装官方仓库包，再用 yay 处理外国包；缺少 yay 时会尝试构建。外国包清单可能包含本地构建的软件，遇到找不到的包时检查其来源。两步依次成功才算完成部署。
 
+在 x86_64 上，安装脚本会先用 `pacman-conf --repo-list` 检查 `multilib`，与清单里有哪些包无关。已启用时直接继续。未启用时，输入 `y` 或 `yes` 才会备份 `/etc/pacman.conf`、启用仓库并执行 `sudo pacman -Syu` 同步和升级系统。直接回车、拒绝或没有输入都会在修改前退出。
+
+[启用脚本](lib/enable-multilib.sh)会取消标准配置段的注释，缺少配置段时追加默认设置。遇到自定义注释块或符号链接时会停止，请手动核对。备份路径为 `/etc/pacman.conf.bak.<唯一后缀>`。如果升级中断，已启用的仓库和备份会保留，请先完成 `sudo pacman -Syu` 再重试安装。
+
 ```sh
 ./scripts/install-packages.sh && ./install.sh
 ```
@@ -214,6 +218,7 @@ git diff -- packages/
 
 | 测试文件 | 验证行为 |
 | --- | --- |
-| [桌面环境同步](tests/test_desktop_environment.py) | 启动独立 tmux 服务，模拟重新登录，检查新窗口取得当前显示环境并清除旧音频地址。 |
+| [桌面环境同步](tests/test_desktop_environment.py) | 启动独立 tmux 服务，模拟重新登录，检查留存会话和重新创建的 `main` 中的新窗口取得当前显示环境并清除旧音频地址。 |
+| [软件包安装](tests/test_install_packages.py) | 在临时目录模拟仓库查询、授权与升级，检查 multilib 已启用、拒绝、确认、备份及失败退出路径。 |
 | [pacman hook 安装](tests/test_pacman_hooks.py) | 在临时目录验证模板展开、首次与重复安装、升级备份、失败保全及符号链接覆盖设置。 |
 | [壁纸恢复](tests/test_wallpaper_restore.py) | 模拟双屏素材缺失、共享渲染进程和素材补齐后的分屏恢复。 |

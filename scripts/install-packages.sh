@@ -88,6 +88,25 @@ if [[ $microcode != skip ]]; then
     printf '%s\n' "$microcode-ucode" >> "$stage/official.txt"
 fi
 
+ensure_multilib() {
+    local repos reply
+    repos=$(pacman-conf --repo-list)
+    grep -Fxq multilib <<< "$repos" && return 0
+
+    printf '%s\n' '[multilib] is disabled. This will back up /etc/pacman.conf and enable [multilib].' >&2
+    printf 'Proceed and run sudo pacman -Syu (full system upgrade)? [y/N] ' >&2
+    if ! read -r reply || [[ ${reply,,} != y && ${reply,,} != yes ]]; then
+        echo "Cancelled before package installation." >&2
+        return 1
+    fi
+    sudo bash "$HOME/.dotfiles/lib/enable-multilib.sh"
+    sudo pacman -Syu
+}
+
+if [[ $arch == x86_64 ]]; then
+    ensure_multilib 9<&-
+fi
+
 install_yay() {
     if command -v yay >/dev/null 2>&1; then
         return

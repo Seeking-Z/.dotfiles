@@ -87,8 +87,9 @@ HIST_STAMPS="mm/dd/yyyy"
 # Would you like to use another custom folder than $ZSH/custom?
 ZSH_CUSTOM="$HOME/.dotfiles/.oh-my-zsh/custom"
 
-# Show elapsed time for commands that take at least one second.
-TIMER_THRESHOLD=1
+# Show elapsed time to the nearest tenth of a second.
+TIMER_THRESHOLD=0
+TIMER_PRECISION=1
 TIMER_FORMAT='[%d]'
 
 # Which plugins would you like to load?

@@ -125,6 +125,9 @@ done
 | `Ctrl+h/j/k/l`（不按前缀） | 通过 `vim-tmux-navigator` 在 tmux pane 与 Neovim 窗口间切换焦点 |
 | `Ctrl+A`，然后 `h/j/k/l` | 将当前 pane 向左/下/上/右调整 5 格 |
 | `Ctrl+A`，然后 `H/J/K/L` | 按配置命令交换 pane：`H`、`K` 向上；`J`、`L` 向下 |
+| `Ctrl+A`，然后 `c` | 在当前窗格的目录里快速新建窗口 |
+| `Ctrl+A`，然后 `Shift+C` | 输入名称并按 `Enter`，在当前窗格的目录里新建命名窗口。按 `Esc` 或留空回车即可取消 |
+| `Ctrl+A`，然后 `Shift+S` | 打开 tmux 自定义菜单，查看或调整选项和快捷键。按 `q` 退出 |
 | `Ctrl+A`，然后 `\|` | 将 pane 左右排列，中间为竖直分隔线（`split-window -h`） |
 | `Ctrl+A`，然后 `-` | 将 pane 上下排列，中间为水平分隔线（`split-window -v`） |
 | 复制模式中的 `Ctrl+h/j/k/l` | 选择左/下/上/右 pane；这是复制模式中的单独绑定 |

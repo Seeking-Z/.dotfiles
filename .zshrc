@@ -87,12 +87,28 @@ HIST_STAMPS="mm/dd/yyyy"
 # Would you like to use another custom folder than $ZSH/custom?
 ZSH_CUSTOM="$HOME/.dotfiles/.oh-my-zsh/custom"
 
+# Show elapsed time for commands that take at least one second.
+TIMER_THRESHOLD=1
+TIMER_FORMAT='[%d]'
+
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(
+    git
+    z
+    extract
+    universalarchive
+    copypath
+    copyfile
+    aliases
+    colored-man-pages
+    timer
+    zsh-autosuggestions
+    zsh-syntax-highlighting
+)
 
 if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
     source "$ZSH/oh-my-zsh.sh"

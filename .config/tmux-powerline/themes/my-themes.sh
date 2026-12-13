@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Default Theme
+# Catppuccin Mocha
 # If changes made here does not take effect, then try to re-create the tmux session to force reload.
 
 if tp_patched_font_in_use; then
@@ -15,8 +15,14 @@ else
 fi
 
 # See Color formatting section below for details on what colors can be used here.
-TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR:-'235'}
-TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR:-'255'}
+TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR:-'#181825'}
+TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR:-'#cdd6f4'}
+mocha_base='#1e1e2e'
+mocha_mauve='#cba6f7'
+mocha_blue='#89b4fa'
+mocha_peach='#fab387'
+mocha_green='#a6e3a1'
+mocha_teal='#94e2d5'
 # shellcheck disable=SC2034
 TMUX_POWERLINE_SEG_AIR_COLOR=$(tp_air_color)
 
@@ -29,13 +35,15 @@ TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SEPARATOR=${TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SE
 # shellcheck disable=SC2128
 if [ -z "$TMUX_POWERLINE_WINDOW_STATUS_CURRENT" ]; then
 	TMUX_POWERLINE_WINDOW_STATUS_CURRENT=(
-		"#[$(tp_format inverse)]"
+		"#[fg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR,bg=$mocha_mauve]"
 		"$TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR"
+		"#[fg=$mocha_base]"
 		" #I#F "
 		"$TMUX_POWERLINE_SEPARATOR_RIGHT_THIN"
 		" #W "
-		"#[$(tp_format regular)]"
+		"#[fg=$mocha_mauve,bg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR]"
 		"$TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR"
+		"#[$(tp_format regular)]"
 	)
 fi
 
@@ -102,15 +110,15 @@ fi
 # shellcheck disable=SC1143,SC2128
 if [ -z "$TMUX_POWERLINE_LEFT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_LEFT_STATUS_SEGMENTS=(
-		"tmux_session_info 148 234"
+		"tmux_session_info $mocha_blue $mocha_base"
 		#"hostname 33 0"
-		"mode_indicator 165 0"
+		"mode_indicator $mocha_peach $mocha_base"
 		#"ifstat 30 255"
 		#"ifstat_sys 30 255"
 		#"lan_ip 24 255 ${TMUX_POWERLINE_SEPARATOR_RIGHT_THIN}"
 		#"vpn 24 255 ${TMUX_POWERLINE_SEPARATOR_RIGHT_THIN}"
 		#"wan_ip 24 255"
-		"vcs_branch 29 88"
+		"vcs_branch $mocha_green $mocha_base"
 		#"vcs_compare 60 255"
 		#"vcs_staged 64 255"
 		#"vcs_modified 9 255"
@@ -122,7 +130,7 @@ fi
 if [ -z "$TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS=(
 		#"earthquake 3 0"
-		"pwd 89 211"
+		"pwd $mocha_teal $mocha_base"
 		#"macos_notification_count 29 255"
 		#"mailcount 9 255"
 		# "now_playing 234 37"

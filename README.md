@@ -64,6 +64,32 @@ done
 - **tmux**：部署脚本会补装 TPM 及缺失插件。若下载中断，可单独运行 `./scripts/install-tmux-plugins.sh`。登录桌面后，在 Kitty 中执行 `tmux display-message -p '#S'`，预期输出 `main`。[tmux 配置](.tmux.conf)
 - **Hyprland**：登录时启动 Waybar、Fcitx5 和 hypr-persist；桌面环境变量同步到用户服务和 tmux 后，再启动 Polkit 代理并打开 Kitty。用 `hyprctl monitors` 核对屏幕，用 `Alt+Space` 试开应用启动器。[登录入口](.config/hypr/modules/autostart.lua)
 
+### Zsh 搜索与预览
+
+安装清单包含 `fzf`、`fd`、`ripgrep`、`bat`、`eza`。新开 Zsh 窗格即可使用，也可在已有窗格执行 `source ~/.zshrc`。Oh My Zsh 加载[搜索函数](.oh-my-zsh/custom/fzf.zsh)和[别名](.oh-my-zsh/custom/aliases.zsh)后，`.zshrc` 先启用 Vim 模式，再初始化 FZF 按键。
+
+| 命令或按键 | 用法 |
+| --- | --- |
+| `ff`、`ff init.lua` | 筛选文件路径，回车用 Neovim 打开。 |
+| `ft`、`ft 'require('` | 实时搜索普通文本，回车跳到匹配行。小写查询忽略大小写，含大写时区分大小写。空查询不扫描内容。 |
+| `fcd`、`fcd nvim`、`Alt+C` | 预览目录树并切换目录。原有 `z` 仍可按访问历史跳转。 |
+| `Ctrl+R` | Zsh 插入模式搜索历史命令，命令模式保留重做。 |
+| `Ctrl+T` | 在光标处插入路径，支持用 Tab 多选。 |
+| `**` 后按 Tab | 例如输入 `cat **` 或 `cd .config/**` 后按 Tab 模糊补全。普通 Tab 沿用原有补全。 |
+
+搜索从当前目录或补全指定的目录开始，包含隐藏文件、`.git`、`.env` 和忽略规则排除的路径，不递归跟随目录符号链接。大型目录搜索耗时可能较长。内容搜索默认跳过二进制内容。分享屏幕时留意预览中可能出现的敏感信息。
+
+用方向键或 `Ctrl+P`、`Ctrl+N` 移动，回车确认，Esc 取消。`Ctrl+/` 切换预览，`Shift+↑`、`Shift+↓` 滚动预览。窗口不足 100 列时预览移到下方。[预览脚本](.oh-my-zsh/custom/fzf-helper)默认显示文本前 300 行，内容搜索显示匹配行附近的文本。二进制文件显示类型与大小，目录显示两层目录树。
+
+### Zsh 文件列表与查看
+
+| 命令 | 用法 |
+| --- | --- |
+| `ls`、`l` | eza 简洁列表、含隐藏项的详细列表。使用 `command ls` 调用原生 ls。 |
+| `ll`、`la` | 带表头和 Git 状态的详细列表，`la` 同时显示隐藏项。 |
+| `lmt`、`lt` | 分别按修改时间从新到旧排列、显示两层目录树，均包含隐藏项，目录优先。保留已有 `llm`。 |
+| `b 文件`、`bat 文件` | 简洁高亮且不分页、使用 bat 默认显示。保留原生 `cat` 和 `tree`。 |
+
 ### Neovim 首次初始化
 
 1. 打开 `nvim`，等待 lazy.nvim 下载插件。当前锁定的 Treesitter 插件要求 Neovim 0.12.0 及以上、tree-sitter CLI 0.26.1 及以上，并需要 C 编译器、curl 和 tar。[插件入口](.config/nvim/init.lua)
@@ -187,7 +213,7 @@ Neovim 显示当前缓冲区的 `fileencoding`，可用 `:setlocal fileencoding?
 | 桌面布局、按键、自启、锁屏 | [Hyprland](.config/hypr/) |
 | 状态栏、通知、启动器、壁纸 | [Waybar](.config/waybar/) · [SwayNC](.config/swaync/) · [Rofi](.config/rofi/) · [Waypaper](.config/waypaper/) |
 | 终端、tmux、编辑器 | [Kitty](.config/kitty/) · [tmux](.tmux.conf) · [状态栏主题](.config/tmux-powerline/) · [Neovim](.config/nvim/) |
-| Shell 环境与启动 | [Bash 登录](.bash_profile) · [Bash 交互](.bashrc) · [Zsh 环境](.zshenv) · [Zsh 交互](.zshrc) · [Oh My Zsh 官方示例](.oh-my-zsh/custom/) |
+| Shell 环境与启动 | [Bash 登录](.bash_profile) · [Bash 交互](.bashrc) · [Zsh 环境](.zshenv) · [Zsh 交互](.zshrc) · [Oh My Zsh 自定义配置](.oh-my-zsh/custom/) |
 | 输入、显示和应用 | [Fcitx5](.config/fcitx5/) · [字体](.config/fontconfig/) · [Flameshot](.config/flameshot/) · [Zathura](.config/zathura/) · [aria2](.config/aria2/) · [Electron](.config/electron-flags.conf) · [XDG 用户目录模板](.config/user-dirs.dirs) |
 | 安装和系统集成 | [主安装器](install.sh) · [仓库维护脚本](scripts/) · [安装辅助函数与 hook 安装器](lib/) · [系统配置模板](system/) · [systemd 用户服务](.config/systemd/user/) |
 | 桌面或 hook 调用的命令 | [运行时脚本](.local/bin/scripts/) 包含翻译、电源切换、壁纸恢复、桌面环境同步和包清单更新 |
@@ -233,6 +259,7 @@ git diff -- packages/
 
 | 测试文件 | 验证行为 |
 | --- | --- |
+| [Zsh 搜索与预览](tests/test_zsh_productivity.py) | 使用 Zsh、fzf、fd、rg、bat 和 eza 检查忽略路径、预览、别名及缺少工具时的回退。在独立 tmux 中检查快捷键、补全、取消、目录切换和传给编辑器的路径及行号。 |
 | [桌面环境同步](tests/test_desktop_environment.py) | 启动独立 tmux 服务，模拟重新登录，检查留存会话和重新创建的 `main` 中的新窗口取得当前显示环境并清除旧音频地址。 |
 | [软件包安装](tests/test_install_packages.py) | 在临时目录模拟仓库查询、授权与升级，检查 multilib 已启用、拒绝、确认、备份及失败退出路径。 |
 | [pacman hook 安装](tests/test_pacman_hooks.py) | 在临时目录验证模板展开、首次与重复安装、升级备份、失败保全及符号链接覆盖设置。 |

@@ -148,3 +148,6 @@ fi
 
 # Vim mode
 bindkey -v
+if (( $+functions[_dotfiles_init_fzf] )); then
+    _dotfiles_init_fzf
+fi

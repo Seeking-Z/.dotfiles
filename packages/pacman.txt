@@ -67,6 +67,7 @@ python-pipx
 qalculate-gtk
 qt5-wayland
 qt6-wayland
+ripgrep
 rofi
 sbctl
 sddm

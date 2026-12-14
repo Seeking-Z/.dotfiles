@@ -1,0 +1,38 @@
+# Called via zsh -f by fzf. User queries and filenames arrive as arguments.
+if [[ $1 == search ]]; then
+    [[ -n $2 ]] || exit 0
+    rg --no-config --hidden --no-ignore --fixed-strings --smart-case \
+        --line-number --no-heading --color=never --field-match-separator='\t' -- "$2" .
+    # A query with no matches is a normal empty result.
+    (( $? <= 1 ))
+    exit
+fi
+
+target=$2
+if [[ ! -r $target ]]; then
+    print -u2 -- "Cannot read: $target"
+    exit 1
+elif [[ -d $target ]]; then
+    if (( $+commands[eza] )); then
+        exec eza --tree --level=2 --all --group-directories-first --icons=always --color=always -- "$target"
+    fi
+    exec ls -A -- "$target"
+elif [[ ! -f $target || $(file -Lb --mime-encoding -- "$target") == binary ]]; then
+    file -Lb -- "$target"
+    exec stat -Lc '%s bytes' -- "$target"
+fi
+
+first=1
+last=300
+highlight=()
+if [[ $3 == <-> ]]; then
+    first=$(( $3 - ${FZF_PREVIEW_LINES:-20} / 2 + 1 ))
+    (( first < 1 )) && first=1
+    last=$(( $3 + 150 ))
+    highlight=(--highlight-line "$3")
+fi
+if (( $+commands[bat] )); then
+    exec bat --paging=never --style=numbers --decorations=always --color=always \
+        --line-range="$first:$last" "${highlight[@]}" -- "$target"
+fi
+exec sed -n "${first},${last}p;${last}q" -- "$target"

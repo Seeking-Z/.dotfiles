@@ -105,6 +105,8 @@ def run(opts):
         del request["command"]
         (work / "request").write_text(json.dumps(request))
     try:
+        if opts.share and (opts.online or opts.lan or opts.group):
+            print("WARN 共享目录中可读取的数据可通过授权网络传输", file=sys.stderr)
         snapshot.prepare(work)
         policy = tomllib.loads((snapshot.CONFIG / "config.toml").read_text())["gui" if opts.gui else "terminal"]
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

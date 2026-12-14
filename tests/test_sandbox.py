@@ -61,3 +61,24 @@ class Snapshot(unittest.TestCase):
             snapshot.export(dest, src, allow)
             self.assertEqual({p.name: p.read_text() for p in (dest / "conf").iterdir()},
                              {"staged": "current", "fresh": "new", "config": "AllowInputMethodForPassword=False"})
+
+
+class Sharing(unittest.TestCase):
+    def test_pin(self):
+        import os
+        import share
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            args, ids = share.mounts(home)
+            os.close(int(args[1]))
+            os.close(int(args[4]))
+            self.assertEqual(args[0::3], ["--ro-bind-fd", "--bind-fd"])
+            self.assertNotEqual(ids["input"], ids["output"])
+            (home / "Sandbox/input").rmdir()
+            (home / "Sandbox/input").symlink_to(home)
+            with self.assertRaises(OSError):
+                share.mounts(home)
+            (home / "Sandbox").rename(home / "original")
+            (home / "Sandbox").symlink_to(home / "original")
+            with self.assertRaises(OSError):
+                share.mounts(home)

@@ -6,6 +6,7 @@ import resource
 import socket
 import subprocess
 import sys
+import tempfile
 
 
 def require(ok, detail):
@@ -51,6 +52,14 @@ def baseline(opts):
             path = home / "Sandbox" / name
             require(bool(os.statvfs(path).f_flag & os.ST_RDONLY) == readonly, str(path))
             require([path.stat().st_dev, path.stat().st_ino] == opts["inodes"][name], "交换目录已替换")
+        for line in Path("/proc/self/mountinfo").read_text().splitlines():
+            for name in ("input", "output"):
+                require(not line.split()[4].startswith(str(home / "Sandbox" / name) + "/"),
+                        "交换目录包含额外挂载")
+        if opts["check"]:
+            with tempfile.TemporaryFile(dir=home / "Sandbox/output") as probe:
+                probe.write(b"ok")
+            print("PASS 输入只读、输出可写、目录身份", flush=True)
     links = {name for _, name in socket.if_nameindex()}
     require(links == {"lo", *opts["links"]}, f"网络接口不符 {links}")
     require(Path("/proc/sys/net/ipv4/ip_forward").read_text().strip() == "0", "内核转发")

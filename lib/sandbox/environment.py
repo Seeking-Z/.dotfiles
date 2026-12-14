@@ -65,8 +65,12 @@ def main():
         args += ["--ro-bind", work / name, HOME / name]
     for name in (".oh-my-zsh", ".tmux/plugins", ".local/share/nvim/lazy", ".local/share/nvim/site"):
         args += ["--ro-bind", CACHE / "plugins" / name, HOME / name]
+    if opts["share"]:
+        from share import mounts
+        files, opts["inodes"] = mounts(HOME)
+        args += files
     opts["links"] = []
-    if opts["online"] or opts["lan"] or opts["group"] or opts["gui"] or opts["share"]:
+    if opts["online"] or opts["lan"] or opts["group"] or opts["gui"]:
         raise ValueError("模块未部署")
     args += ["--", "/usr/bin/python3", "-IB", "/check.py", json.dumps(opts), *sys.argv[2:]]
     os.execve(args[0], args, clean())

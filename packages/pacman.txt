@@ -24,6 +24,7 @@ fcitx5-gtk
 fcitx5-qt
 fd
 flameshot
+freerdp
 fwupd
 fzf
 git

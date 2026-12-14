@@ -79,7 +79,7 @@ done
 
 ### tmux 和 Neovim 状态栏
 
-两条状态栏最左侧各自显示当前模式。蓝色表示 `NORMAL`，绿色表示 Neovim 的 `INSERT`，橙色表示 tmux 的 `PREFIX` 或 Neovim 的 `COMMAND`，粉色表示 `COPY` 或 `VISUAL`。淡紫色标出活动窗口、窗格边框和当前文件。tmux 保留 Powerline 箭头，鼠标仍然可用。终端不足 90 列时，tmux 右侧只显示末级目录，给窗口名留出空间。
+两条状态栏最左侧各自显示当前模式。蓝色表示 `NORMAL`，绿色表示 Neovim 的 `INSERT`，橙色表示 tmux 的 `PREFIX` 或 Neovim 的 `COMMAND`，天青色表示 `COPY` 或 `VISUAL`。淡紫色标出活动窗口、窗格边框和当前文件。tmux 保留 Powerline 箭头，鼠标仍然可用。终端不足 90 列时，tmux 右侧只显示末级目录，给窗口名留出空间。
 
 Neovim 显示当前缓冲区的 `fileencoding`，可用 `:setlocal fileencoding? bomb?` 核对。未指定编码时显示 `—`，有字节顺序标记时附加 `BOM`。Neovim 会规范化编码名称，例如 GBK 显示为 `CP936`。状态栏不改变读写编码。终端不足 80 列时，Neovim 隐藏分支、改动数量、文件类型和进度，优先显示文件名、诊断、编码与行列号。
 

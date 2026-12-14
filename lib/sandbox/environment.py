@@ -73,10 +73,19 @@ def main():
     if opts["online"] or opts["lan"] or opts["group"]:
         from network import join
         join(work, opts)
+    env = clean()
     if opts["gui"]:
-        raise ValueError("模块未部署")
+        from snapshot import CONFIG
+        args += ["--ro-bind", work / "weston/inside", "/weston",
+                 "--ro-bind", HERE / "desktop.py", "/desktop.py",
+                 "--ro-bind", CONFIG / "desktop/session.conf", "/session.conf",
+                 "--ro-bind", CONFIG / "desktop/swap.py", "/swap.py",
+                 "--ro-bind", CONFIG / "desktop/sway.conf", "/desktop.conf"]
+        if (CACHE / "gui").is_dir():
+            args += ["--ro-bind", CACHE / "gui", "/opt/gui"]
+            env.update(PATH="/opt/gui/bin:/usr/bin", LD_LIBRARY_PATH="/opt/gui/lib")
     args += ["--", "/usr/bin/python3", "-IB", "/check.py", json.dumps(opts), *sys.argv[2:]]
-    os.execve(args[0], args, clean())
+    os.execve(args[0], args, env)
 
 
 if __name__ == "__main__":

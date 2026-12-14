@@ -90,7 +90,7 @@ def main():
         print("PASS 命名空间、设备、文件边界、回环、权限与资源限制", flush=True)
         check_tools()
     if opts["gui"]:
-        os.execv("/usr/bin/dbus-run-session", ["dbus-run-session", "--", "python3", "-IB",
+        os.execv("/usr/bin/dbus-run-session", ["dbus-run-session", "--config-file=/session.conf", "--", "python3", "-IB",
                                               "/desktop.py", *sys.argv[1:]])
     if not opts["check"]:
         os.execvp(sys.argv[2], sys.argv[2:])

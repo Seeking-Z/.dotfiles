@@ -103,7 +103,7 @@ def run(opts):
         work.mkdir()
         lock = (work / "lock").open("w")
         fcntl.flock(lock, fcntl.LOCK_EX)
-        command = opts.command or ["/usr/bin/zsh"]
+        command = opts.command or ([] if opts.gui else ["/usr/bin/zsh"])
         request = dict(vars(opts), host=check.namespaces())
         del request["command"]
         (work / "request").write_text(json.dumps(request))
@@ -114,6 +114,8 @@ def run(opts):
         policy = tomllib.loads((snapshot.CONFIG / "config.toml").read_text())["gui" if opts.gui else "terminal"]
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         env = clean()
+        if opts.gui:
+            env["WAYLAND_DISPLAY"] = os.environ.get("WAYLAND_DISPLAY", "")
         env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + env["XDG_RUNTIME_DIR"] + "/bus"
         cmd = ["systemd-run", "--quiet", "--user", "--scope", "-p", f"CPUQuota={policy['cpu']}%",
                "-p", f"MemoryMax={policy['memory_mib']}M", "-p", f"TasksMax={policy['tasks']}",

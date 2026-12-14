@@ -11,6 +11,7 @@ local modules = {
 	"misc",
 	"input",
 	"keybindings",
+	"sandbox",
 	"windows_and_workspaces",
 }
 

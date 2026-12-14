@@ -29,6 +29,7 @@ fcitx5-configtool
 fcitx5-gtk
 fcitx5-qt
 fd
+firejail
 flameshot
 freerdp
 fwupd

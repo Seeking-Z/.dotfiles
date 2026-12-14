@@ -73,6 +73,10 @@ done
 
 打开一个 Lua、JSON 或 C++ 项目，用 `:checkhealth vim.lsp` 检查语言服务，运行 `:ConformInfo` 查看当前文件的格式化器，再依次按空格和大写 `F` 试一次格式化。
 
+换机时保留 [lazy-lock.json](.config/nvim/lazy-lock.json)，首次联网启动会按锁定版本安装缺少的插件。若目标机器已有其他版本，可运行 `:Lazy restore` 恢复到锁定版本。终端需支持真彩色，图标使用 Nerd Font。仓库的 Kitty 配置已选用 JetBrains Mono Nerd Font。
+
+默认使用 [jb.nvim 深色主题](.config/nvim/lua/plugins/jb.lua)。运行 `:colorscheme` 应显示 `jb`。在 Git 项目中修改已跟踪的文件，行号旁会显示改动标记，底部全局状态栏显示当前文件的增删改数量。用 `:Gitsigns preview_hunk` 查看当前改动，`:Gitsigns blame_line` 按需查看行提交记录。输入 `{` 后按回车可展开成对的大括号，补全菜单出现时回车仍确认补全。
+
 ## 快捷键清单
 
 以下按键来自本仓库的显式配置和导航插件。`Super` 表示 Windows/Meta 键，`Ctrl` 表示 Control，`Alt` 表示 Alt；Neovim 的 `<leader>` 键设为空格。Hyprland 的主修饰键是 `Alt`。

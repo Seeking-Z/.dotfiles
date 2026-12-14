@@ -2,6 +2,7 @@ return {
 	"hrsh7th/nvim-cmp",
 
 	dependencies = {
+		{ "windwp/nvim-autopairs", opts = {} },
 		"hrsh7th/cmp-nvim-lsp",
 		"L3MON4D3/LuaSnip",
 		"saadparwaiz1/cmp_luasnip",
@@ -13,6 +14,7 @@ return {
 	config = function()
 		local cmp = require("cmp")
 		local luasnip = require("luasnip")
+		cmp.event:on("confirm_done", require("nvim-autopairs.completion.cmp").on_confirm_done())
 
 		require("luasnip.loaders.from_vscode").lazy_load()
 

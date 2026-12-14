@@ -4,6 +4,7 @@ android-tools
 aria2
 base
 base-devel
+bat
 bc
 bluez-utils
 brightnessctl
@@ -15,6 +16,7 @@ cmake
 dkms
 dolphin
 efibootmgr
+eza
 fcitx5
 fcitx5-chinese-addons
 fcitx5-configtool
@@ -23,6 +25,7 @@ fcitx5-qt
 fd
 flameshot
 fwupd
+fzf
 git
 grim
 grub

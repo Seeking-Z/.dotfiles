@@ -22,12 +22,14 @@ cd "$HOME/.dotfiles"
 
 ### 先核对这台机器的设置
 
+旧版迁移时，如果 `~/.codex/config.toml` 仍链接到仓库，拉取更新前请先把配置内容复制到仓库外。更新后用保存的普通文件替换失效的软链接。
+
 | 项目 | 迁移前检查 |
 | --- | --- |
 | 软件包与显卡 | [官方仓库包](packages/pacman.txt)和[外国包](packages/aur.txt)记录原机显式安装的软件。核对内核、引导器、显卡驱动和虚拟化组件。非 NVIDIA 机器还要检查[显卡环境变量](.config/hypr/modules/environment_variables.lua)。 |
 | 显示器与壁纸 | [屏幕布局](.config/hypr/modules/monitors.lua)为左侧旋转的 `HDMI-A-1`（1080p 60 Hz）和右侧 `eDP-1`（1080p 144 Hz）。按目标机调整输出名、刷新率与坐标。[Waypaper](.config/waypaper/config.ini)引用本机 Steam Workshop 素材，图片和动画需另行准备。 |
 | 代理与网络 | [交互式 Bash](.bashrc)、[Zsh 环境](.zshenv)、[快捷翻译](.local/bin/scripts/translate.sh)和[详细翻译](.local/bin/scripts/translate-detail.sh)使用 `127.0.0.1:10808`。首次下载插件前确认代理可用，或按本机网络修改这些设置。 |
-| 身份与个人配置 | 检查 [Git 身份](.gitconfig)、[SSH 主机与密钥路径](.ssh/config)、[Codex 设置](.codex/config.toml)和[个人工作约定](.codex/AGENTS.md)。SSH 私钥需单独准备。 |
+| 身份与个人配置 | 检查 [Git 身份](.gitconfig)、[SSH 主机与密钥路径](.ssh/config)和 [Codex 工作约定](.codex/AGENTS.md)。SSH 私钥需单独准备。Codex 设置由本机的 `~/.codex/config.toml` 管理。 |
 | 已有文件 | 先查看 `~/.config`、`~/.ssh/config`、`~/.codex` 和 `~/.agents` 下已有内容。安装器会备份需要替换的普通文件和目录，已有的配置链接若指向其他位置，安装器会直接替换链接。[查看恢复方法](#部署中断或需要还原) |
 
 ### 选择安装方式
@@ -49,7 +51,7 @@ cd "$HOME/.dotfiles"
 **配置部署**由 [install.sh](install.sh) 负责。它先[校验 Hyprland Lua 配置](scripts/verify-hyprland.sh)，再按以下顺序处理本机文件。
 
 1. 链接 Bash、Zsh、Git 和 tmux 配置，在临时 tmux 服务中安装 TPM 和缺少的插件。
-2. 链接 Codex 配置、`~/.agents`、桌面与应用配置。仅在缺失时复制 [XDG 用户目录模板](.config/user-dirs.dirs)并创建空的 `~/.config/aria2-session` 队列。
+2. 链接 Codex 工作约定和专题说明、`~/.agents`、桌面与应用配置。仅在缺失时复制 [XDG 用户目录模板](.config/user-dirs.dirs)并创建空的 `~/.config/aria2-session` 队列。
 3. 安装用户服务和 tmux 恢复配置，重新加载用户级 systemd，启用 `ssh-agent.service`。链接运行时脚本和 SSH 配置，将 `~/.ssh` 和 `~/.ssh/config` 的权限分别设为 `700` 和 `600`。
 4. 检测到 v2rayN 且 `/usr/bin/v2rayn` 空缺时创建链接，最后安装 [pacman hook](lib/install-pacman-hooks.py)。
 
@@ -326,7 +328,7 @@ sudo pacman -S --needed docker docker-compose docker-buildx
 | 软件包与系统配置 | [官方包](packages/pacman.txt) · [外国包](packages/aur.txt) · [安装脚本](scripts/install-packages.sh) · [hook 模板](system/pacman.d/hooks/) · [PAM 操作说明](docs/pam-deployment.md) |
 | 部署脚本和用户服务 | [主安装器](install.sh) · [仓库维护脚本](scripts/) · [安装辅助函数与 hook 安装器](lib/) · [系统配置模板](system/) · [systemd 用户服务](.config/systemd/user/) |
 | 桌面或 hook 调用的命令 | [运行时脚本](.local/bin/scripts/) 包含翻译、电源切换、壁纸恢复、桌面环境同步和包清单更新 |
-| Codex 个人设置 | [配置](.codex/config.toml) · [工作约定](.codex/AGENTS.md) · [专题说明](.codex/agents/) |
+| Codex | [工作约定](.codex/AGENTS.md) · [专题说明](.codex/agents/) |
 
 ## 维护与恢复
 

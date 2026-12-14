@@ -2,6 +2,11 @@
 .ssh/*
 !.ssh/config
 
+# Keep only shared Codex instructions
+/.codex/*
+!/.codex/AGENTS.md
+!/.codex/agents/
+
 # Shell history
 .bash_history
 .zsh_history

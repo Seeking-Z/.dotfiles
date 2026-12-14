@@ -43,14 +43,8 @@ done
 bash "$dotfiles/scripts/install-tmux-plugins.sh"
 
 
-# Codex configuration
-codex_configs=(
-    "config.toml"
-    "AGENTS.md"
-    "agents"
-)
-
-for config in "${codex_configs[@]}"; do
+# Codex instructions
+for config in AGENTS.md agents; do
     link "$dotfiles/.codex/$config" "$HOME/.codex/$config"
 done
 

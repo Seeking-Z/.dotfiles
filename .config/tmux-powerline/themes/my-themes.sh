@@ -120,7 +120,7 @@ fi
 if [ -z "$TMUX_POWERLINE_LEFT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_LEFT_STATUS_SEGMENTS=(
 		"mode_indicator $mode_bg $mode_fg"
-		"tmux_session_info $surface $text"
+		"tmux_session_info $muted $ink"
 		#"hostname 33 0"
 		#"ifstat 30 255"
 		#"ifstat_sys 30 255"

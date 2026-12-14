@@ -2,7 +2,7 @@
 
 这套配置用于 Arch Linux 的 Hyprland / Wayland 桌面。登录后，Kitty 会连接到 tmux 的 `main` 会话。在 Zsh 里用 `ff` 找文件、`ft` 搜代码，再按回车进入 Neovim。仓库固定放在 `~/.dotfiles`，大部分设置通过符号链接生效。
 
-[新机部署](#新机部署) · [首次启动](#首次启动) · [终端工具](#终端工具) · [Neovim](#neovim-首次初始化) · [状态栏](#tmux-和-neovim-状态栏) · [快捷键](#快捷键清单) · [配置位置](#配置在哪里) · [维护与恢复](#维护与恢复) · [测试](#测试)
+[新机部署](#新机部署) · [首次启动](#首次启动) · [终端工具](#终端工具) · [虚拟机与容器](#虚拟机与容器) · [Neovim](#neovim-首次初始化) · [状态栏](#tmux-和-neovim-状态栏) · [快捷键](#快捷键清单) · [配置位置](#配置在哪里) · [维护与恢复](#维护与恢复) · [测试](#测试)
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
@@ -146,6 +146,26 @@ done
 | `extract 压缩包` / `als 关键词` | 解压文件或查找已加载的别名 |
 
 `cat`、`tree` 仍调用原生命令。按修改时间排序使用 `lmt`，避免占用已有的 `llm` 命令。FZF、bat、eza 和 btop 沿用各自的默认配色。
+
+## 虚拟机与容器
+
+[官方仓库包清单](packages/pacman.txt)包含 KVM 桌面工具和 Docker Engine，保留 VirtualBox。只需补装这两套工具时，可在 Arch Linux 上运行以下命令。
+
+```sh
+sudo pacman -S --needed qemu-desktop libvirt virt-manager virt-viewer edk2-ovmf swtpm dnsmasq
+sudo pacman -S --needed docker docker-compose docker-buildx
+```
+
+| 用途 | 工具 |
+| --- | --- |
+| 图形化管理虚拟机 | `virt-manager` 创建和管理虚拟机，`virt-viewer` 单独打开虚拟机控制台 |
+| 命令行管理虚拟机 | `virt-install` 创建虚拟机，`virsh` 管理 libvirt 资源，`qemu-img` 管理磁盘镜像 |
+| 虚拟机运行环境 | QEMU 使用内核 KVM 加速，OVMF 提供 UEFI 固件，swtpm 提供虚拟 TPM。libvirt 可调用 dnsmasq 为虚拟网络提供 DHCP 和 DNS |
+| 容器与镜像 | `docker` 管理容器，`docker compose` 管理多服务项目，`docker buildx` 构建镜像 |
+
+换机后可用 `test -r /dev/kvm && test -w /dev/kvm && echo OK` 检查当前用户对 KVM 设备的读写权限。用 `virsh --version`、`virt-install --version`、`docker --version`、`docker compose version` 和 `docker buildx version` 检查命令是否可用。
+
+以上命令只安装软件包。使用系统级 libvirt 连接或本机 Docker Engine 前，需在目标机单独配置服务、访问权限和网络。虚拟机磁盘、容器卷和镜像需另外迁移。
 
 ## Neovim 首次初始化
 

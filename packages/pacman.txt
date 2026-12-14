@@ -14,7 +14,12 @@ clang
 cliphist
 cmake
 dkms
+dnsmasq
+docker
+docker-buildx
+docker-compose
 dolphin
+edk2-ovmf
 efibootmgr
 eza
 fcitx5
@@ -42,6 +47,7 @@ kitty
 libnotify
 libva-nvidia-driver
 libva-utils
+libvirt
 linux
 linux-firmware
 linux-headers
@@ -66,6 +72,7 @@ power-profiles-daemon
 python-pip
 python-pipx
 qalculate-gtk
+qemu-desktop
 qt5-wayland
 qt6-wayland
 ripgrep
@@ -79,6 +86,7 @@ steam
 sudo
 swappy
 swaync
+swtpm
 telegram-desktop
 texinfo
 tldr
@@ -91,6 +99,8 @@ ttf-nerd-fonts-symbols
 ttf-nerd-fonts-symbols-mono
 ufw
 vim
+virt-manager
+virt-viewer
 virtualbox
 virtualbox-host-dkms
 waybar

@@ -2,6 +2,7 @@ google-chrome
 hypr-persist
 linux-wallpaperengine-git
 onlyoffice-bin
+posting
 v2rayn-bin
 waypaper
 wechat-bin

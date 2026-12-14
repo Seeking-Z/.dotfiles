@@ -13,6 +13,7 @@ btrfs-progs
 clang
 cliphist
 cmake
+curlie
 dkms
 dnsmasq
 docker
@@ -42,6 +43,7 @@ hyprlock
 hyprpolkitagent
 inotify-tools
 iwd
+jq
 keyd
 kitty
 libnotify

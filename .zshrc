@@ -92,6 +92,9 @@ TIMER_THRESHOLD=0
 TIMER_PRECISION=1
 TIMER_FORMAT='[%d]'
 
+# Prefer command history, then suggest matches from Zsh completion.
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/

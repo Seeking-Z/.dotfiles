@@ -86,7 +86,9 @@ done
 
 ## 终端工具
 
-[Kitty](.config/kitty/kitty.conf) 使用 JetBrains Mono Nerd Font，字号 11，关闭连字。Zsh 使用 Oh My Zsh 的 `agnoster` 主题、Vim 键位、历史建议、命令语法高亮和耗时显示。下列命令适用于交互式 Zsh。已经打开的窗格可执行 `source ~/.zshrc`，也可以新开 Zsh。
+[Kitty](.config/kitty/kitty.conf) 使用 JetBrains Mono Nerd Font，字号 11，关闭连字。Zsh 使用 Oh My Zsh 的 `agnoster` 主题、Vim 键位、命令语法高亮和耗时显示。下列命令适用于交互式 Zsh。已经打开的窗格可执行 `source ~/.zshrc`，也可以新开 Zsh。
+
+灰色自动建议优先匹配命令历史，找不到时再用 Zsh 补全引擎。例如，安装 FreeRDP 后，即使从未运行过，输入 `sdl-f` 也可以提示 `sdl-freerdp3`。在行尾按 `→` 接受建议。
 
 ### Zsh 搜索与预览
 

@@ -4,6 +4,11 @@ return {
 	config = function()
 		local dap = require("dap")
 
+		for _, name in ipairs({ "DapBreakpoint", "DapBreakpointCondition", "DapBreakpointRejected" }) do
+			vim.fn.sign_define(name, { texthl = "DapBreakpoint" })
+		end
+		vim.fn.sign_define("DapStopped", { texthl = "DapStopped" })
+
 		-- gdb adapter
 		dap.adapters.gdb = {
 			type = "executable",

@@ -1,6 +1,5 @@
 # shellcheck shell=bash
-# Catppuccin Mocha
-# If changes made here does not take effect, then try to re-create the tmux session to force reload.
+# Catppuccin Mocha accents on the Neovim status background.
 
 if tp_patched_font_in_use; then
 	TMUX_POWERLINE_SEPARATOR_LEFT_BOLD=""
@@ -14,17 +13,25 @@ else
 	TMUX_POWERLINE_SEPARATOR_RIGHT_THIN="❯"
 fi
 
-# See Color formatting section below for details on what colors can be used here.
-TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR:-'#181825'}
-TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR=${TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR:-'#cdd6f4'}
-mocha_base='#1e1e2e'
-mocha_mauve='#cba6f7'
-mocha_blue='#89b4fa'
-mocha_peach='#fab387'
-mocha_green='#a6e3a1'
-mocha_teal='#94e2d5'
-# shellcheck disable=SC2034
-TMUX_POWERLINE_SEG_AIR_COLOR=$(tp_air_color)
+# Keep these roles in sync with nvim/lua/colors.lua.
+bar='#26282c'
+text='#cdd6f4'
+muted='#9399b2'
+ink='#191a1c'
+active='#cba6f7'
+normal='#89b4fa'
+command='#fab387'
+selection='#f5c2e7'
+warning='#f9e2af'
+error='#f38ba8'
+teal='#94e2d5'
+surface='#45475a'
+TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR=$bar
+TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR=$text
+
+# tmux expands these for each client, including the arrow adjoining the mode.
+mode_bg="#{?client_prefix,$command,#{?#{==:#{pane_mode},copy-mode},$selection,$normal}}"
+window_fg="#{?window_bell_flag,$error,#{?window_activity_flag,$warning,$muted}}"
 
 TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR=${TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR:-$TMUX_POWERLINE_SEPARATOR_RIGHT_BOLD}
 TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SEPARATOR=${TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SEPARATOR:-$TMUX_POWERLINE_SEPARATOR_LEFT_BOLD}
@@ -35,13 +42,13 @@ TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SEPARATOR=${TMUX_POWERLINE_DEFAULT_RIGHTSIDE_SE
 # shellcheck disable=SC2128
 if [ -z "$TMUX_POWERLINE_WINDOW_STATUS_CURRENT" ]; then
 	TMUX_POWERLINE_WINDOW_STATUS_CURRENT=(
-		"#[fg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR,bg=$mocha_mauve,nounderscore]"
+		"#[fg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR,bg=$active,nounderscore]"
 		"$TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR"
-		"#[fg=$mocha_base]"
+		"#[fg=$ink]"
 		" #I#F "
 		"$TMUX_POWERLINE_SEPARATOR_RIGHT_THIN"
 		" #W "
-		"#[fg=$mocha_mauve,bg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR]"
+		"#[fg=$active,bg=$TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR]"
 		"$TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR"
 		"#[$(tp_format regular)]"
 	)
@@ -57,7 +64,7 @@ fi
 # shellcheck disable=SC2128
 if [ -z "$TMUX_POWERLINE_WINDOW_STATUS_FORMAT" ]; then
 	TMUX_POWERLINE_WINDOW_STATUS_FORMAT=(
-		"#[$(tp_format regular)]"
+		"#[fg=$window_fg,bg=$bar,noreverse,nounderscore]"
 		"  #I#{?window_flags,#F, } "
 		"$TMUX_POWERLINE_SEPARATOR_RIGHT_THIN"
 		" #W "
@@ -110,15 +117,15 @@ fi
 # shellcheck disable=SC1143,SC2128
 if [ -z "$TMUX_POWERLINE_LEFT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_LEFT_STATUS_SEGMENTS=(
-		"tmux_session_info $mocha_blue $mocha_base"
+		"mode_indicator $mode_bg $ink"
+		"tmux_session_info $surface $text"
 		#"hostname 33 0"
-		"mode_indicator $mocha_peach $mocha_base"
 		#"ifstat 30 255"
 		#"ifstat_sys 30 255"
 		#"lan_ip 24 255 ${TMUX_POWERLINE_SEPARATOR_RIGHT_THIN}"
 		#"vpn 24 255 ${TMUX_POWERLINE_SEPARATOR_RIGHT_THIN}"
 		#"wan_ip 24 255"
-		"vcs_branch $mocha_green $mocha_base"
+		"vcs_branch $ink $text"
 		#"vcs_compare 60 255"
 		#"vcs_staged 64 255"
 		#"vcs_modified 9 255"
@@ -130,7 +137,7 @@ fi
 if [ -z "$TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_RIGHT_STATUS_SEGMENTS=(
 		#"earthquake 3 0"
-		"pwd $mocha_teal $mocha_base"
+		"status_path $surface $teal"
 		#"macos_notification_count 29 255"
 		#"mailcount 9 255"
 		# "now_playing 234 37"

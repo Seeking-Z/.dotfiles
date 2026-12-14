@@ -11,6 +11,9 @@ return {
 
 	config = function()
 		require("neo-tree").setup({
+			default_component_configs = {
+				name = { highlight_opened_files = true },
+			},
 			filesystem = {
 				filtered_items = {
 					visible = true,

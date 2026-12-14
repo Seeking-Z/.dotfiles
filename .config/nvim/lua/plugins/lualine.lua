@@ -1,3 +1,10 @@
+local colors = require("colors")
+
+-- 窄终端优先保留文件名、诊断和编码。
+local function wide()
+	return vim.o.columns >= 80
+end
+
 local function git_diff()
 	local status = vim.b.gitsigns_status_dict
 	if status then
@@ -7,11 +14,17 @@ end
 
 local function file_encoding()
 	local encoding = vim.bo.fileencoding
-	return (encoding ~= "" and encoding or vim.o.encoding):upper()
+	if vim.bo.buftype ~= "" then
+		return ""
+	end
+	if encoding == "" then
+		return "—"
+	end
+	return encoding:upper() .. (vim.bo.bomb and " BOM" or "")
 end
 
 local function mode_color(bg)
-	return { fg = "#191a1c", bg = bg, gui = "bold" }
+	return { fg = colors.ink, bg = bg, gui = "bold" }
 end
 
 -- 文件树和调试窗口的默认扩展会占用最左侧的模式栏。
@@ -29,12 +42,12 @@ return {
 		return {
 			options = {
 				theme = {
-					normal = { a = mode_color("#6ca6f7"), b = "StatusLine", c = "StatusLine" },
-					insert = { a = mode_color("#83c78a") },
-					command = { a = mode_color("#f1a66a") },
-					visual = { a = mode_color("#bd9af7") },
-					replace = { a = mode_color("#fa777d") },
-					terminal = { a = mode_color("#60c6cc") },
+					normal = { a = mode_color(colors.normal), b = "StatusLine", c = "StatusLine" },
+					insert = { a = mode_color(colors.insert) },
+					command = { a = mode_color(colors.command) },
+					visual = { a = mode_color(colors.selection) },
+					replace = { a = mode_color(colors.error) },
+					terminal = { a = mode_color(colors.teal) },
 				},
 				globalstatus = true,
 				section_separators = "",
@@ -42,10 +55,19 @@ return {
 			},
 			sections = {
 				lualine_a = { "mode" },
-				lualine_b = { "branch", { "diff", source = git_diff }, "diagnostics" },
-				lualine_c = { { "filename", path = 1 } },
-				lualine_x = { "filetype" },
-				lualine_y = { file_encoding, "%3p%%", "location" },
+				lualine_b = { { "branch", cond = wide }, { "diff", source = git_diff, cond = wide } },
+				lualine_c = {
+					{ "filename", path = 1, symbols = { modified = "" }, color = { fg = colors.active } },
+					{
+						"%m",
+						color = { fg = colors.command },
+						cond = function()
+							return vim.bo.modified
+						end,
+					},
+				},
+				lualine_x = { "diagnostics", { "filetype", colored = false, cond = wide } },
+				lualine_y = { file_encoding, { "%3p%%", color = { fg = colors.muted }, cond = wide }, "location" },
 				lualine_z = {},
 			},
 			extensions = { with_mode("neo-tree"), with_mode("nvim-dap-ui") },

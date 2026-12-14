@@ -77,6 +77,14 @@ done
 
 默认使用 [jb.nvim 深色主题](.config/nvim/lua/plugins/jb.lua)。运行 `:colorscheme` 应显示 `jb`。在 Git 项目中修改已跟踪的文件，行号旁会显示改动标记，底部全局状态栏显示当前文件的增删改数量。用 `:Gitsigns preview_hunk` 查看当前改动，`:Gitsigns blame_line` 按需查看行提交记录。输入 `{` 后按回车可展开成对的大括号，补全菜单出现时回车仍确认补全。
 
+### tmux 和 Neovim 状态栏
+
+两条状态栏最左侧各自显示当前模式。蓝色表示 `NORMAL`，绿色表示 Neovim 的 `INSERT`，橙色表示 tmux 的 `PREFIX` 或 Neovim 的 `COMMAND`，粉色表示 `COPY` 或 `VISUAL`。淡紫色标出活动窗口、窗格边框和当前文件。tmux 保留 Powerline 箭头，鼠标仍然可用。终端不足 90 列时，tmux 右侧只显示末级目录，给窗口名留出空间。
+
+Neovim 显示当前缓冲区的 `fileencoding`，可用 `:setlocal fileencoding? bomb?` 核对。未指定编码时显示 `—`，有字节顺序标记时附加 `BOM`。Neovim 会规范化编码名称，例如 GBK 显示为 `CP936`。状态栏不改变读写编码。终端不足 80 列时，Neovim 隐藏分支、改动数量、文件类型和进度，优先显示文件名、诊断、编码与行列号。
+
+调整 [Neovim 颜色](.config/nvim/lua/colors.lua)、[Powerline 主题](.config/tmux-powerline/themes/my-themes.sh) 或 [tmux 样式](.tmux.conf) 后，运行 `python3 -m unittest discover -s tests -p test_status_colors.py` 检查共用色值。
+
 ## 快捷键清单
 
 以下按键来自本仓库的显式配置和导航插件。`Super` 表示 Windows/Meta 键，`Ctrl` 表示 Control，`Alt` 表示 Alt；Neovim 的 `<leader>` 键设为空格。Hyprland 的主修饰键是 `Alt`。

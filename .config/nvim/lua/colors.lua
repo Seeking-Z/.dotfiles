@@ -4,7 +4,7 @@ return {
 	normal = "#89b4fa",
 	insert = "#a6e3a1",
 	command = "#fab387",
-	selection = "#89dceb",
+	selection = "#354c63",
 	error = "#f38ba8",
 	warning = "#f9e2af",
 	teal = "#94e2d5",

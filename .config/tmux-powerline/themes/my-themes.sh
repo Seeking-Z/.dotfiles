@@ -21,7 +21,7 @@ ink='#191a1c'
 active='#cba6f7'
 normal='#89b4fa'
 command='#fab387'
-selection='#89dceb'
+selection='#354c63'
 warning='#f9e2af'
 error='#f38ba8'
 teal='#94e2d5'
@@ -30,7 +30,9 @@ TMUX_POWERLINE_DEFAULT_BACKGROUND_COLOR=$bar
 TMUX_POWERLINE_DEFAULT_FOREGROUND_COLOR=$text
 
 # tmux expands these for each client, including the arrow adjoining the mode.
-mode_bg="#{?client_prefix,$command,#{?#{==:#{pane_mode},copy-mode},$selection,$normal}}"
+is_copy='#{==:#{pane_mode},copy-mode}'
+mode_bg="#{?client_prefix,$command,#{?$is_copy,$selection,$normal}}"
+mode_fg="#{?client_prefix,$ink,#{?$is_copy,$text,$ink}}"
 window_fg="#{?window_bell_flag,$error,#{?window_activity_flag,$warning,$muted}}"
 
 TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR=${TMUX_POWERLINE_DEFAULT_LEFTSIDE_SEPARATOR:-$TMUX_POWERLINE_SEPARATOR_RIGHT_BOLD}
@@ -117,7 +119,7 @@ fi
 # shellcheck disable=SC1143,SC2128
 if [ -z "$TMUX_POWERLINE_LEFT_STATUS_SEGMENTS" ]; then
 	TMUX_POWERLINE_LEFT_STATUS_SEGMENTS=(
-		"mode_indicator $mode_bg $ink"
+		"mode_indicator $mode_bg $mode_fg"
 		"tmux_session_info $surface $text"
 		#"hostname 33 0"
 		#"ifstat 30 255"

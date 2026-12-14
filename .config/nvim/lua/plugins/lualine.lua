@@ -23,8 +23,8 @@ local function file_encoding()
 	return encoding:upper() .. (vim.bo.bomb and " BOM" or "")
 end
 
-local function mode_color(bg)
-	return { fg = colors.ink, bg = bg, gui = "bold" }
+local function mode_color(bg, fg)
+	return { fg = fg or colors.ink, bg = bg, gui = "bold" }
 end
 
 -- 文件树和调试窗口的默认扩展会占用最左侧的模式栏。
@@ -45,7 +45,7 @@ return {
 					normal = { a = mode_color(colors.normal), b = "StatusLine", c = "StatusLine" },
 					insert = { a = mode_color(colors.insert) },
 					command = { a = mode_color(colors.command) },
-					visual = { a = mode_color(colors.selection) },
+					visual = { a = mode_color(colors.selection, colors.text) },
 					replace = { a = mode_color(colors.error) },
 					terminal = { a = mode_color(colors.teal) },
 				},

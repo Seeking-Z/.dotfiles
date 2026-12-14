@@ -22,11 +22,11 @@ class StatusColorsTests(unittest.TestCase):
             "pane-active-border-style": "active",
             "pane-border-style": "surface",
             "message-command-style": "command",
-            "mode-style": "selection",
             "window-status-activity-style": "warning",
             "window-status-bell-style": "error",
         }.items():
             self.assertRegex(tmux, rf"(?m)^set -g {option} .*{colors[role]}")
+        self.assertIn(f"set -g mode-style 'fg={colors['text']},bg={colors['selection']}'", tmux)
 
     def test_path_width_and_literal_text(self):
         for width, directory, expected in [

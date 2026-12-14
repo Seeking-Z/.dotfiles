@@ -203,7 +203,7 @@ sudo pacman -S --needed docker docker-compose docker-buildx
 | 蓝色 | `NORMAL` | `NORMAL` |
 | 绿色 | — | `INSERT` |
 | 橙色 | `PREFIX` | `COMMAND` |
-| 天青 | `COPY` | `VISUAL` |
+| 深灰蓝底、浅灰白字 | `COPY`、复制选区 | `VISUAL` |
 | 红色 | 响铃提示 | `REPLACE`、错误、断点 |
 
 **tmux** 左侧显示模式、会话和 Git 分支，右侧显示当前路径。终端不足 90 列时只显示末级目录，最长 14 个字符。[路径显示逻辑](.config/tmux-powerline/segments/status_path.sh)

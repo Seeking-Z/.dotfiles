@@ -1,0 +1,20 @@
+#!/bin/bash
+export PATH=/usr/bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+trap 'echo b >/proc/sysrq-trigger' EXIT
+set -e
+for name in netfs 9pnet 9pnet_virtio 9p; do insmod /modules/$name.ko.zst; done
+mount -t 9p -o trans=virtio,version=9p2000.L,msize=262144,cache=loose,ro usr /usr
+ln -s /proc/self/fd /dev/fd
+ln -s /proc/mounts /etc/mtab
+echo root:x:0:0::/root:/bin/bash >/etc/passwd
+echo root:x:0: >/etc/group
+echo tester:x:1000:1000::/home/tester:/bin/bash >>/etc/passwd
+echo tester:x:1000: >>/etc/group
+mkdir -p /run/netns /var/log
+ln -s /run /var/run
+export NO_COLOR=1
+ip link set lo up
+python3 -IB /test.py

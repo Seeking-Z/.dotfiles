@@ -1,0 +1,32 @@
+table inet dotfiles_sandbox {
+  chain input {
+    type filter hook input priority -200; policy accept;
+    iifname { "dsx*", "dsb*", "dsp*" } drop
+  }
+  chain output {
+    type filter hook output priority -200; policy accept;
+    oifname { "dsx*", "dsb*", "dsp*" } drop
+  }
+  chain forward {
+    type filter hook forward priority -10; policy accept;
+    iifname "dsx*" ct status dnat drop
+    iifname "dsx*" ct state invalid drop
+    @FORWARD@
+    iifname { "dsx*", "dsb*", "dsp*" } drop
+    oifname { "dsx*", "dsb*", "dsp*" } drop
+  }
+  chain nat {
+    type nat hook postrouting priority srcnat; policy accept;
+    @NAT@
+  }
+}
+table bridge dotfiles_sandbox {
+  chain input {
+    type filter hook input priority -200; policy accept;
+    iifname "dsp*" drop
+  }
+  chain forward {
+    type filter hook forward priority -200; policy accept;
+    iifname "dsp*" ether type != { arp, ip } drop
+  }
+}

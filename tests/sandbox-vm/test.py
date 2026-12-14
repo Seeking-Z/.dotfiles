@@ -1,0 +1,115 @@
+"""Runs only in the disposable guest. Emulate both public and physical targets."""
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+
+assert Path("/proc/1/comm").read_text().strip() == "init" and Path("/sandbox").exists()
+sys.path.insert(0, "/sandbox/network")
+import manager as m
+
+m.physical = lambda: {"wire"}
+m.RUN.mkdir()
+m.cmd("iptables", "-P", "FORWARD", "DROP")
+for line in [
+    "netns add outside", "link add wire type veth peer name router netns outside",
+    "addr add 192.168.30.50/23 dev wire", "link set wire up",
+    "-n outside link set lo up", "-n outside link set router up",
+    "-n outside addr add 192.168.30.1/23 dev router",
+    "-n outside addr add 8.8.8.8/32 dev lo",
+    "route add default via 192.168.30.1", "link add docker0 type dummy",
+    "addr add 172.17.0.1/16 dev docker0", "link set docker0 up",
+]:
+    subprocess.run(["ip", *line.split()], check=True)
+listen = """
+import socket
+s=socket.socket()
+s.bind(('', 8000))
+s.listen()
+print('ready', flush=True)
+"""
+server = subprocess.Popen(["ip", "netns", "exec", "outside", "python3", "-c",
+                           listen + "\nwhile True: s.accept()[0].close()"], stdout=subprocess.PIPE)
+assert server.stdout.readline().strip() == b"ready"
+exec(listen)
+broker = m.Broker()
+print("VM network ready", m.link(), flush=True)
+child = """
+import socket, sys, json, os
+s=socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+s.connect('/run/dotfiles-sandbox/control')
+s.send(sys.argv[1].encode())
+print(s.recv(4096).decode(), flush=True)
+""" + listen + """
+for dest in sys.stdin:
+    c=socket.socket()
+    c.settimeout(.45)
+    print(int(c.connect_ex((dest.strip(), 8000)) == 0), flush=True)
+    c.close()
+"""
+
+
+def launch(name, online, lan, *group):
+    req = dict(name=name, online=online, lan=lan, group=group)
+    p = subprocess.Popen(["unshare", "--net", "--pid", "--fork", "--kill-child", "setpriv",
+                          "--reuid=1000", "--regid=1000", "--clear-groups", "--no-new-privs",
+                          "python3", "-c", child, json.dumps(req)],
+                         text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    item = json.loads(p.stdout.readline())
+    assert p.stdout.readline().strip() == "ready", item
+    print("VM joined", item, flush=True)
+    return p, item
+
+
+def connect(src, dest, ok):
+    p, item = src
+    print(dest, file=p.stdin, flush=True)
+    assert p.stdout.readline().strip() == str(int(ok)), (item["name"], dest, ok)
+
+
+pid = os.fork()
+if not pid:
+    try:
+        broker.serve(1000)
+    finally:
+        m.cleanup()
+    sys.exit()
+while not m.SOCKET.exists():
+    time.sleep(.1)
+a = launch("web", True, False, "web")
+b = launch("api", False, False, "web", "db")
+c = launch("db", False, True, "db")
+d = launch("other", True, True, "other")
+for src in (a, b, c, d):
+    connect(src, "8.8.8.8", src[1]["online"])
+    connect(src, "192.168.30.1", src[1]["lan"])
+    connect(src, "192.168.30.50", False)
+    connect(src, "172.17.0.1", False)
+    for dst in (a, b, c, d):
+        if src == dst:
+            continue
+        for name, g in dst[1]["groups"].items():
+            connect(src, g["addr"], name in src[1]["groups"])
+print("PASS controlled TCP matrix", flush=True)
+for p, _ in (a, b, c, d):
+    child_pid = int(Path(f"/proc/{p.pid}/task/{p.pid}/children").read_text())
+    os.kill(child_pid, 9)
+    p.wait()
+for i in range(250):
+    if not m.STATE.exists():
+        break
+    time.sleep(.2)
+if m.STATE.exists():
+    print(m.STATE.read_text(), m.cmd("ip", "-br", "link"), flush=True)
+    subprocess.run(["ps", "-ef"])
+assert not m.STATE.exists() and not m.tables()
+assert m.forwarding("wire").read_text().strip() == "0"
+assert "dsx" not in m.cmd("iptables", "-S")
+assert not any(p.name.startswith(("dsx", "dsb", "dsp")) for p in Path("/sys/class/net").iterdir())
+assert os.waitpid(pid, os.WNOHANG) == (0, 0)
+os.kill(pid, 15)
+os.waitpid(pid, 0)
+print("PASS sandbox-vm", flush=True)

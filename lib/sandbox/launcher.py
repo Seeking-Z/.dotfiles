@@ -72,6 +72,18 @@ def registry():
         yield live
 
 
+def network_label(opts):
+    return "+".join(key.upper() for key in ("online", "lan") if opts[key]) or "OFFLINE"
+
+
+def prompt_label(opts):
+    parts = ["sandbox/" + opts["name"], network_label(opts)]
+    if opts["group"]:
+        parts.append("GROUP=" + ",".join(opts["group"]))
+    parts.extend(key.upper() for key in ("share", "gui") if opts[key])
+    return " ".join(parts)
+
+
 def show(live, groups):
     print("GROUP\tSUBNET\tMEMBERS" if groups else "NAME\tNETWORK\tGROUPS\tGUI\tSHARE")
     if groups:
@@ -79,8 +91,7 @@ def show(live, groups):
         return membership(live)
     for name, work in live.items():
         opts = json.loads((work / "request").read_text())
-        net = "+".join(key.upper() for key in ("online", "lan") if opts[key]) or "OFFLINE"
-        print(name, net, ",".join(opts["group"]) or "-", *("yes" if opts[k] else "no"
+        print(name, network_label(opts), ",".join(opts["group"]) or "-", *("yes" if opts[k] else "no"
               for k in ("gui", "share")), sep="\t")
 
 
@@ -110,7 +121,7 @@ def run(opts):
     try:
         if opts.share and (opts.online or opts.lan or opts.group):
             print("WARN 共享目录中可读取的数据可通过授权网络传输", file=sys.stderr)
-        snapshot.prepare(work)
+        snapshot.prepare(work, prompt_label(request))
         policy = tomllib.loads((snapshot.CONFIG / "config.toml").read_text())["gui" if opts.gui else "terminal"]
         if live:
             memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())

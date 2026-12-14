@@ -14,6 +14,18 @@ import snapshot
 
 
 class Arguments(unittest.TestCase):
+    def test_prompt_permissions(self):
+        for flags, expected in (
+            ("", "OFFLINE"),
+            ("--lan", "LAN"),
+            ("--online --share", "ONLINE SHARE"),
+            ("--group web --group web", "OFFLINE GROUP=web"),
+            ("--gui --share --online --lan --group web --group db",
+             "ONLINE+LAN GROUP=web,db SHARE GUI"),
+        ):
+            opts = launcher.parse(["--name", "api", *flags.split(), "--", "echo", "private"])
+            self.assertEqual(launcher.prompt_label(vars(opts)), "sandbox/api " + expected)
+
     def test_permissions(self):
         for flags in product([False, True], repeat=5):
             args = [f"--{key}" for key, on in zip(("online", "lan", "share", "gui"), flags) if on]

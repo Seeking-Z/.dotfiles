@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -148,7 +149,7 @@ def sync():
             raise
 
 
-def prepare(work):
+def prepare(work, label):
     if not (CACHE / "plugins/.oh-my-zsh/oh-my-zsh.sh").is_file():
         raise ValueError("请先运行 sandbox --sync-deps 同步本地插件")
     dots = work / ".dotfiles"
@@ -159,6 +160,17 @@ def prepare(work):
     # Keep the original snapshot intact. Adapt separate startup files for offline use.
     zsh = (dots / ".zshrc").read_text()
     zsh = zsh[zsh.index('export ZSH='):].replace("mode auto", "mode disabled")
+    # Replace only Agnoster's user@host segment in this instance's startup file.
+    context = shlex.quote(label.replace("%", "%%"))
+    zsh += f'''
+if (( $+functions[prompt_segment] && $+functions[prompt_context] )); then
+    prompt_context() {{
+        prompt_segment "$AGNOSTER_CONTEXT_BG" "$AGNOSTER_CONTEXT_FG" {context}
+    }}
+else
+    PROMPT={context}' '"$PROMPT"
+fi
+'''
     (work / ".zshrc").write_text(zsh)
     tmux = (dots / ".tmux.conf").read_text()
     (work / ".tmux.conf").write_text("".join(line for line in tmux.splitlines(True)

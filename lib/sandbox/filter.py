@@ -1,5 +1,5 @@
 """Additional seccomp restrictions, applied only after the filesystem is ready."""
-from ctypes import CDLL, Structure, c_int, c_uint, c_uint64, c_void_p, byref
+from ctypes import CDLL, Structure, c_uint, c_uint64, c_void_p, byref
 import errno
 import os
 

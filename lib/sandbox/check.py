@@ -63,6 +63,10 @@ def baseline(opts):
     links = {name for _, name in socket.if_nameindex()}
     require(links == {"lo", *opts["links"]}, f"网络接口不符 {links}")
     require(Path("/proc/sys/net/ipv4/ip_forward").read_text().strip() == "0", "内核转发")
+    if opts["links"]:
+        require(Path("/proc/sys/net/ipv6/conf/all/disable_ipv6").read_text().strip() == "1", "IPv6")
+    if not opts["online"]:
+        require(not Path("/etc/resolv.conf").read_text(), "意外的 DNS 出口")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
 
@@ -85,9 +89,16 @@ def main():
     baseline(opts)
     if opts["check"]:
         if opts["links"]:
-            require(Path("/proc/sys/net/ipv6/conf/all/disable_ipv6").read_text().strip() == "1", "IPv6")
             print("PASS 网络接口、禁用转发与 IPv6", flush=True)
         print("PASS 命名空间、设备、文件边界、回环、权限与资源限制", flush=True)
+        if opts["online"]:
+            # Only an explicit online self-test makes this external connection.
+            subprocess.run(["python3", "-IB", "-c",
+                            "import socket; socket.create_connection(('www.baidu.com',443),5).close()"],
+                           timeout=15, check=True)
+            print("PASS 公网 DNS 与 TCP www.baidu.com:443", flush=True)
+        else:
+            print("SKIP 未授权公网，不发起外部探测", flush=True)
         check_tools()
     if opts["gui"]:
         os.execv("/usr/bin/dbus-run-session", ["dbus-run-session", "--config-file=/session.conf", "--", "python3", "-IB",

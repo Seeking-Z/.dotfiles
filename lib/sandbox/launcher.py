@@ -25,7 +25,8 @@ PROFILE = snapshot.ROOT / ".config/firejail/sandbox.profile"
 
 
 def parse(argv):
-    p = argparse.ArgumentParser(prog="sandbox", allow_abbrev=False, description="隔离测试环境，默认离线")
+    p = argparse.ArgumentParser(prog="sandbox", allow_abbrev=False, description="隔离测试环境，默认离线",
+                                epilog="用 -- 程序 参数… 直接执行命令。首次使用先运行 sandbox --sync-deps。")
     actions = p.add_mutually_exclusive_group()
     for flag, help_text in (("check", "实测隔离"), ("list", "列出实例"), ("groups", "列出网络组"),
                             ("sync-deps", "从本地插件仓库同步可信代码")):
@@ -79,9 +80,8 @@ def show(live, groups):
     for name, work in live.items():
         opts = json.loads((work / "request").read_text())
         net = "+".join(key.upper() for key in ("online", "lan") if opts[key]) or "OFFLINE"
-        if not groups:
-            print(name, net, ",".join(opts["group"]) or "-", *("yes" if opts[k] else "no"
-                  for k in ("gui", "share")), sep="\t")
+        print(name, net, ",".join(opts["group"]) or "-", *("yes" if opts[k] else "no"
+              for k in ("gui", "share")), sep="\t")
 
 
 def run(opts):
@@ -104,7 +104,7 @@ def run(opts):
         lock = (work / "lock").open("w")
         fcntl.flock(lock, fcntl.LOCK_EX)
         command = opts.command or ([] if opts.gui else ["/usr/bin/zsh"])
-        request = dict(vars(opts), host=check.namespaces())
+        request = dict(vars(opts), host=check.namespaces(), supervisor=os.getpid())
         del request["command"]
         (work / "request").write_text(json.dumps(request))
     try:
@@ -112,6 +112,11 @@ def run(opts):
             print("WARN 共享目录中可读取的数据可通过授权网络传输", file=sys.stderr)
         snapshot.prepare(work)
         policy = tomllib.loads((snapshot.CONFIG / "config.toml").read_text())["gui" if opts.gui else "terminal"]
+        if live:
+            memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
+            free = int(memory["MemAvailable"].split()[0]) // 1024
+            if free < policy["memory_mib"] or os.getloadavg()[0] >= len(os.sched_getaffinity(0)):
+                print(f"WARN 当前负载 {os.getloadavg()[0]:.1f}，可用内存 {free} MiB", file=sys.stderr)
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         env = clean()
         if opts.gui:
@@ -123,8 +128,10 @@ def run(opts):
         with subprocess.Popen(cmd, cwd=snapshot.HOME, env=env) as proc:
             def stop(sig, frame):
                 proc.terminate()
-            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            for sig in (signal.SIGTERM, signal.SIGHUP):
                 signal.signal(sig, stop)
+            # The foreground terminal group forwards Ctrl-C to the interactive shell.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
             code = proc.wait()
             if opts.check and code:
                 print("FAIL 隔离或运行检查未完成", file=sys.stderr)

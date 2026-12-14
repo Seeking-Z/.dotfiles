@@ -41,3 +41,16 @@ class Networking(unittest.TestCase):
             deploy.deploy("restore", 1000)
             self.assertFalse(deploy.UNIT.exists())
             self.assertFalse(deploy.BASE.exists())
+
+    def test_failed_activation_restores_files(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(deploy,
+                BASE=Path(tmp) / "base", UNIT=Path(tmp) / deploy.UNIT.name,
+                BACKUP=Path(tmp) / "backup"), patch.object(deploy, "service") as service:
+            def activate(*args):
+                if args[0] == "enable":
+                    raise RuntimeError("injected activation failure")
+            service.side_effect = activate
+            with self.assertRaises(RuntimeError):
+                deploy.deploy("apply", 1000)
+            self.assertFalse(deploy.UNIT.exists())
+            self.assertFalse(deploy.BASE.exists())

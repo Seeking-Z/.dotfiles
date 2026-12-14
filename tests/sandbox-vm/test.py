@@ -112,4 +112,19 @@ assert not any(p.name.startswith(("dsx", "dsb", "dsp")) for p in Path("/sys/clas
 assert os.waitpid(pid, os.WNOHANG) == (0, 0)
 os.kill(pid, 15)
 os.waitpid(pid, 0)
+# PID 1 here is the RAM-root test harness. Exercise real root file operations,
+# substituting only the systemd control plane.
+sys.path.insert(0, "/sandbox")
+import deploy
+deploy.BASE = Path("/opt/test-deployment")
+actions = []
+deploy.service = lambda *args: actions.append(args)
+deploy.deploy("apply", 1000)
+first = (deploy.BACKUP / "latest").read_text()
+deploy.deploy("apply", 1000)
+assert (deploy.BACKUP / "latest").read_text() == first
+assert all(p.stat().st_uid == 0 and p.read_bytes() == data for p, data in deploy.contents(1000).items())
+deploy.deploy("restore", 1000)
+assert not deploy.BASE.exists() and not deploy.UNIT.exists()
+assert ("enable", "--now", deploy.UNIT.name) in actions
 print("PASS sandbox-vm", flush=True)

@@ -13,7 +13,7 @@ echo root:x:0:0::/root:/bin/bash >/etc/passwd
 echo root:x:0: >/etc/group
 echo tester:x:1000:1000::/home/tester:/bin/bash >>/etc/passwd
 echo tester:x:1000: >>/etc/group
-mkdir -p /run/netns /var/log
+mkdir -p /run/netns /var/log /var/lib
 ln -s /run /var/run
 export NO_COLOR=1
 ip link set lo up

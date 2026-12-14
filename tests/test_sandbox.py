@@ -35,6 +35,17 @@ class Arguments(unittest.TestCase):
                     launcher.parse(invalid.split())
 
 
+class Gate(unittest.TestCase):
+    def test_no_exec_on_incomplete_isolation(self):
+        from unittest.mock import patch
+        with patch.object(launcher.check, "baseline", side_effect=RuntimeError("isolation")), \
+                patch.object(sys, "argv", ["check", '{"check":false,"gui":false}', "true"]), \
+                patch.object(launcher.check.os, "execvp") as execvp:
+            with self.assertRaises(RuntimeError):
+                launcher.check.main()
+            execvp.assert_not_called()
+
+
 class Snapshot(unittest.TestCase):
     def test_export(self):
         with tempfile.TemporaryDirectory() as tmp:

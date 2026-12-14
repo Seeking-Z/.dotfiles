@@ -76,6 +76,39 @@ def export(dest, repo=ROOT, allow=CONFIG / "dotfiles.allow"):
             target.chmod(mode)
 
 
+def tools(tree):
+    """Only known package code. No Mason registries, state, logs or host symlinks."""
+    base = Path(".local/share/nvim/mason")
+    binaries = tree / base / "bin"
+    binaries.mkdir(parents=True)
+    for name in ("bash-language-server", "lua-language-server", "prettier", "stylua",
+                 "vscode-css-language-server", "vscode-json-language-server"):
+        entry = HOME / base / "bin" / name
+        if not entry.exists():
+            continue
+        target = entry.resolve(strict=True)
+        relative = target.relative_to(HOME / base / "packages")
+        package = relative.parts[0]
+        if package not in {"bash-language-server", "lua-language-server", "css-lsp",
+                           "json-lsp", "prettier", "stylua"}:
+            raise ValueError("工具包路径无效")
+        src = HOME / base / "packages" / package
+        for file in src.rglob("*"):
+            if file.is_symlink() or not file.is_file():
+                continue
+            path = file.relative_to(src)
+            if any(part.startswith(".") for part in path.parts):
+                continue
+            if file != target and file.name != "lua-language-server" and (
+                    file.suffix not in {".js", ".mjs", ".cjs", ".lua", ".json", ".wasm", ".so"}
+                    or file.name.startswith("mason-") or file.name.endswith("history.json")):
+                continue
+            out = tree / file.relative_to(HOME)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(file, out)
+        (binaries / name).symlink_to(Path("../packages") / relative)
+
+
 def sync():
     # Export committed code, never working copies, reflogs, plugin caches or remotes.
     repos = [".oh-my-zsh", *(".tmux/plugins/" + name for name in
@@ -101,10 +134,18 @@ def sync():
                 out = tree / parser.relative_to(HOME)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(parser, out)
+        queries = tree / ".local/share/nvim/site/queries"
+        queries.symlink_to("../lazy/nvim-treesitter/runtime/queries")
+        tools(tree)
         current = CACHE / "plugins"
         if current.exists():
             current.rename(Path(work) / "previous")
-        tree.rename(current)
+        try:
+            tree.rename(current)
+        except OSError:
+            if (Path(work) / "previous").exists():
+                (Path(work) / "previous").rename(current)
+            raise
 
 
 def prepare(work):

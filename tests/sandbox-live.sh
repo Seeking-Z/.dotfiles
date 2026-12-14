@@ -35,3 +35,18 @@ cmp "$src/new" "$dst/result"
 "$sandbox" -- bash -ec 'test ! -e "$HOME/Sandbox" && test ! -e "$HOME/.dotfiles/.git"'
 if "$sandbox" --list | grep "^$name[[:space:]]"; then exit 1; fi
 echo "PASS 实时交换、并发重名和退出回收"
+"$sandbox" --name "$name" -- sleep 120 &
+child=$!
+for i in {1..80}; do
+    "$sandbox" --list | grep -q "^$name[[:space:]]" && break
+    sleep .1
+done
+sleep 1
+kill -KILL "$child"
+wait "$child" 2>/dev/null || true
+for i in {1..100}; do
+    [[ -d $XDG_RUNTIME_DIR/dotfiles-sandbox/instance-$name ]] || break
+    sleep .1
+done
+test ! -d "$XDG_RUNTIME_DIR/dotfiles-sandbox/instance-$name"
+echo "PASS 启动器异常退出回收"

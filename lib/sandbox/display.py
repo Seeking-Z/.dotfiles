@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-import signal
+from contextlib import contextmanager
 import subprocess
 import time
 
@@ -22,7 +22,8 @@ def wait_until(proc, predicate, message):
     raise RuntimeError(message)
 
 
-def display(work, command):
+@contextmanager
+def display(work):
     session = Path(clean()["XDG_RUNTIME_DIR"])
     parent = session / os.environ["WAYLAND_DISPLAY"]
     if parent.parent != session or not parent.is_socket() or parent.stat().st_uid != os.getuid():
@@ -50,28 +51,14 @@ def display(work, command):
                      "--width=1280", "--height=800", "--idle-time=0"])
         compositor = subprocess.Popen(args, env=env, pass_fds=(stream.fileno(),))
     marker = None
-    app = None
     try:
         wait_until(compositor, (private / "inside").is_socket, "Weston 未启动")
         pid = json.loads(info.read_text())["child-pid"]
         marker = work.parent / f"window-{pid}"
         marker.write_text(Path(f"/proc/{pid}/stat").read_text().split()[21])
-        app = subprocess.Popen(command, env=clean())
-        def stop(*_):
-            app.terminate()
-        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-            signal.signal(sig, stop)
-        while app.poll() is None:
-            if compositor.poll() is not None:
-                app.terminate()
-                break
-            time.sleep(.1)
-        return app.wait(timeout=8)
+        yield compositor
     finally:
         if marker:
             marker.unlink(missing_ok=True)
-        if app and app.poll() is None:
-            app.kill()
-            app.wait()
         compositor.kill()
         compositor.wait()

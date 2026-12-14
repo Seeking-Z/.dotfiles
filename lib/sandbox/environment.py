@@ -63,7 +63,8 @@ def main():
     args += ["--tmpfs", HOME, "--ro-bind", HERE / "check.py", "/check.py"]
     for name in (".dotfiles", ".zshrc", ".tmux.conf", ".config"):
         args += ["--ro-bind", work / name, HOME / name]
-    for name in (".oh-my-zsh", ".tmux/plugins", ".local/share/nvim/lazy", ".local/share/nvim/site"):
+    for name in (".oh-my-zsh", ".tmux/plugins", ".local/share/nvim/lazy", ".local/share/nvim/site",
+                 ".local/share/nvim/mason"):
         args += ["--ro-bind", CACHE / "plugins" / name, HOME / name]
     if opts["share"]:
         from share import mounts

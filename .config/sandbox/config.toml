@@ -1,0 +1,9 @@
+[terminal]
+cpu = 200
+memory_mib = 2048
+tasks = 256
+
+[gui]
+cpu = 400
+memory_mib = 4096
+tasks = 512

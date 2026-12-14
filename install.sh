@@ -66,6 +66,7 @@ fi
 
 # XDG config directories
 configs=(
+    "sandbox"
     "fcitx5"
     "fontconfig"
     "hypr"
@@ -94,6 +95,11 @@ if [[ ! -f "$aria2_queue" ]]; then
     printf 'Expected an aria2 queue file: %s\n' "$aria2_queue" >&2
     exit 1
 fi
+
+# Preserve any unrelated personal Firejail profiles.
+for profile in "$dotfiles/.config/firejail"/sandbox*; do
+    link "$profile" "$HOME/.config/firejail/${profile##*/}"
+done
 
 # systemd user units
 for unit in "$dotfiles/.config/systemd/user"/*; do

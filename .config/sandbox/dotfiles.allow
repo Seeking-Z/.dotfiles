@@ -1,0 +1,10 @@
+.zshrc
+.tmux.conf
+.oh-my-zsh/custom
+.config/kitty
+.config/fcitx5
+.config/rofi
+.config/nvim
+.config/tmux-powerline
+.config/fontconfig
+.config/zathura

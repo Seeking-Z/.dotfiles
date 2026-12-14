@@ -1,0 +1,91 @@
+"""Last gate, executed by isolated Python before any user-supplied command."""
+import json
+import os
+from pathlib import Path
+import resource
+import socket
+import subprocess
+import sys
+
+
+def require(ok, detail):
+    if not ok:
+        raise RuntimeError(detail)
+
+
+def namespaces():
+    return {name: os.stat("/proc/self/ns/" + name).st_ino for name in
+            ("pid", "net", "mnt", "ipc", "user", "uts")}
+
+
+def limits(policy):
+    group = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().split("::")[1].lstrip("/")
+    quota, period = (group / "cpu.max").read_text().split()
+    require(int(quota) * 100 == policy["cpu"] * int(period), "CPUQuota")
+    require(int((group / "memory.max").read_text()) == policy["memory_mib"] << 20, "MemoryMax")
+    require(int((group / "pids.max").read_text()) == policy["tasks"], "TasksMax")
+
+
+def baseline(opts):
+    home = Path.home()
+    status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
+    for key in ("CapEff", "CapPrm", "CapBnd", "CapAmb", "CapInh"):
+        require(int(status[key], 16) == 0, key)
+    require(int(status["NoNewPrivs"]) == 1 and int(status["Seccomp"]) == 2, "seccomp/nonewprivs")
+    require(resource.getrlimit(resource.RLIMIT_CORE) == (0, 0), "core")
+    for name, inode in namespaces().items():
+        require(inode != opts["host"][name], "未隔离 " + name)
+    for process in Path("/proc").glob("[0-9]*"):
+        try:
+            require((process / "root").samefile("/"), "可访问外层进程文件系统")
+        except (PermissionError, FileNotFoundError):
+            pass
+    for path in ("/run/dbus", "/dev/dri", "/dev/input", "/dev/snd", "/dev/video0",
+                 "/sys", "/mnt", "/media", home / ".ssh", home / ".codex", home / ".dotfiles/.git"):
+        require(not os.path.lexists(path), f"发现外部资源 {path}")
+    require(os.statvfs(home / ".dotfiles").f_flag & os.ST_RDONLY, "快照可写")
+    require(not any("PROXY" in k.upper() or k in ("SSH_AUTH_SOCK", "TMUX") for k in os.environ), "环境泄露")
+    require((home / "Sandbox").exists() == opts["share"], "文件交换权限")
+    if opts["share"]:
+        for name, readonly in (("input", True), ("output", False)):
+            path = home / "Sandbox" / name
+            require(bool(os.statvfs(path).f_flag & os.ST_RDONLY) == readonly, str(path))
+            require([path.stat().st_dev, path.stat().st_ino] == opts["inodes"][name], "交换目录已替换")
+    links = {name for _, name in socket.if_nameindex()}
+    require(links == {"lo", *opts["links"]}, f"网络接口不符 {links}")
+    require(Path("/proc/sys/net/ipv4/ip_forward").read_text().strip() == "0", "内核转发")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+
+
+def check_tools():
+    for cmd in (["zsh", "-ic", "(( $+functions[ff] && $+functions[ft] )) && command -v fzf"],
+                ["tmux", "-L", "check", "new-session", "-d", ";", "show", "-gv", "prefix"],
+                ["nvim", "--headless", "+lua assert(package.loaded.lazy and vim.v.errmsg == '')", "+qa"]):
+        result = subprocess.run(cmd, timeout=15, capture_output=True, text=True)
+        if cmd[0] == "tmux":
+            subprocess.run(["tmux", "-L", "check", "kill-server"], timeout=5, check=True)
+        require(result.returncode == 0 and not result.stderr.strip()
+                and (cmd[0] != "tmux" or result.stdout.strip() == "C-a"),
+                f"{cmd[0]} {result.stderr[:500]}")
+        print("PASS", cmd[0], flush=True)
+
+
+def main():
+    opts = json.loads(sys.argv[1])
+    baseline(opts)
+    if opts["check"]:
+        print("PASS 命名空间、设备、文件边界、回环、权限与资源限制", flush=True)
+        check_tools()
+    if opts["gui"]:
+        os.execv("/usr/bin/dbus-run-session", ["dbus-run-session", "--", "python3", "-IB",
+                                              "/desktop.py", *sys.argv[1:]])
+    if not opts["check"]:
+        os.execvp(sys.argv[2], sys.argv[2:])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        sys.exit(f"FAIL {exc}")

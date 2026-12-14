@@ -84,6 +84,9 @@ def main():
     opts = json.loads(sys.argv[1])
     baseline(opts)
     if opts["check"]:
+        if opts["links"]:
+            require(Path("/proc/sys/net/ipv6/conf/all/disable_ipv6").read_text().strip() == "1", "IPv6")
+            print("PASS 网络接口、禁用转发与 IPv6", flush=True)
         print("PASS 命名空间、设备、文件边界、回环、权限与资源限制", flush=True)
         check_tools()
     if opts["gui"]:

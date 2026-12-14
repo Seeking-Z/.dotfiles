@@ -70,7 +70,10 @@ def main():
         files, opts["inodes"] = mounts(HOME)
         args += files
     opts["links"] = []
-    if opts["online"] or opts["lan"] or opts["group"] or opts["gui"]:
+    if opts["online"] or opts["lan"] or opts["group"]:
+        from network import join
+        join(work, opts)
+    if opts["gui"]:
         raise ValueError("模块未部署")
     args += ["--", "/usr/bin/python3", "-IB", "/check.py", json.dumps(opts), *sys.argv[2:]]
     os.execve(args[0], args, clean())

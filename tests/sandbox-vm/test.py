@@ -19,7 +19,7 @@ for line in [
     "addr add 192.168.30.50/23 dev wire", "link set wire up",
     "-n outside link set lo up", "-n outside link set router up",
     "-n outside addr add 192.168.30.1/23 dev router",
-    "-n outside addr add 8.8.8.8/32 dev lo",
+    "-n outside addr add 223.5.5.5/32 dev lo",
     "route add default via 192.168.30.1", "link add docker0 type dummy",
     "addr add 172.17.0.1/16 dev docker0", "link set docker0 up",
 ]:
@@ -84,7 +84,7 @@ b = launch("api", False, False, "web", "db")
 c = launch("db", False, True, "db")
 d = launch("other", True, True, "other")
 for src in (a, b, c, d):
-    connect(src, "8.8.8.8", src[1]["online"])
+    connect(src, "223.5.5.5", src[1]["online"])
     connect(src, "192.168.30.1", src[1]["lan"])
     connect(src, "192.168.30.50", False)
     connect(src, "172.17.0.1", False)

@@ -73,6 +73,9 @@ def registry():
 
 def show(live, groups):
     print("GROUP\tSUBNET\tMEMBERS" if groups else "NAME\tNETWORK\tGROUPS\tGUI\tSHARE")
+    if groups:
+        from groups import membership
+        return membership(live)
     for name, work in live.items():
         opts = json.loads((work / "request").read_text())
         net = "+".join(key.upper() for key in ("online", "lan") if opts[key]) or "OFFLINE"

@@ -14,7 +14,8 @@ local function verified(win)
     local registered = read(runtime .. "/dotfiles-sandbox/window-" .. win.pid)
     if not registered then return false end
     local stat = read("/proc/" .. win.pid .. "/stat")
-    if not stat or not stat:match("^%d+ %(weston%) ") then return false end
+    local process = stat and stat:match("^%d+ %(([^)]+)%) ")
+    if process ~= "weston" and process ~= "Hyprland" then return false end
     local index = 0
     for field in stat:gmatch("%S+") do
         index = index + 1
@@ -45,4 +46,7 @@ hl.define_submap("sandbox", function()
 end)
 hl.on("window.active", focus)
 -- Registration can follow the initial focus event. Recover after abrupt exit as well.
-hl.timer(focus, { timeout = 250, type = "repeat" })
+-- Hyprland's offline verifier crashes when tearing down an active Lua timer.
+if os.getenv("DOTFILES_VERIFY_HYPRLAND") ~= "1" then
+    hl.timer(focus, { timeout = 250, type = "repeat" })
+end

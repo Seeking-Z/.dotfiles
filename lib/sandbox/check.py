@@ -41,8 +41,16 @@ def baseline(opts):
             require((process / "root").samefile("/"), "可访问外层进程文件系统")
         except (PermissionError, FileNotFoundError):
             pass
-    for path in ("/run/dbus", "/dev/dri", "/dev/input", "/dev/snd", "/dev/video0",
-                 "/sys", "/mnt", "/media", home / ".ssh", home / ".codex", home / ".dotfiles/.git"):
+    if opts["gui"] and not opts["software"]:
+        node = Path("/dev/dri") / opts["render"]
+        require(node.is_char_device() and list(node.parent.iterdir()) == [node], "GPU 节点异常")
+        require(os.statvfs("/sys").f_flag & os.ST_RDONLY and not Path("/sys/kernel").exists(),
+                "GPU 元数据挂载异常")
+        require(os.statvfs("/desktop-events").f_flag & os.ST_RDONLY, "桌面请求通道可写")
+    else:
+        require(not os.path.lexists("/dev/dri") and not os.path.lexists("/sys"), "意外 GPU 权限")
+    for path in ("/run/dbus", "/parent", Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr",
+                 "/dev/input", "/dev/snd", "/dev/video0", "/mnt", "/media", home / ".ssh", home / ".codex", home / ".dotfiles/.git"):
         require(not os.path.lexists(path), f"发现外部资源 {path}")
     require(os.statvfs(home / ".dotfiles").f_flag & os.ST_RDONLY, "快照可写")
     require(not any("PROXY" in k.upper() or k in ("SSH_AUTH_SOCK", "TMUX") for k in os.environ), "环境泄露")

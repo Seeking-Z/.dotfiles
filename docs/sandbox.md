@@ -8,6 +8,8 @@
 sandbox
 sandbox -- python3
 sandbox --share -- zsh
+sandbox --gui
+sandbox --gui --software
 sandbox --gui --share -- zathura ~/Sandbox/input/example.pdf
 sandbox --gui --online --share
 sandbox --online --lan
@@ -17,7 +19,7 @@ sandbox --groups
 
 程序和参数放在 `--` 后，启动器原样传递，宿主 shell 仍会先展开 `~` 和变量。未指定程序时，图形实例打开 Kitty。初始程序退出或关闭外层窗口会结束实例。多开时可用 `--name` 指定当前用户唯一的名称。
 
-沙箱内 Zsh 提示符显示实例名和启动时授予的权限。例如 `sandbox/api OFFLINE GROUP=frontend,backend SHARE` 表示 api 可和两个实验组通信并使用交换目录，没有公网和物理局域网出口。`ONLINE` 表示允许公网访问，不能据此判断此刻是否连通。仅启用图形桌面时才显示 `GUI`。
+沙箱内 Zsh 提示符显示实例名和启动时授予的权限。例如 `sandbox/api OFFLINE GROUP=frontend,backend SHARE` 表示 api 可和两个实验组通信并使用交换目录，没有公网和物理局域网出口。`ONLINE` 表示允许公网访问，不能据此判断此刻是否连通。图形桌面会额外显示 `GUI GPU`（硬件渲染）或 `GUI SW`（软件渲染）。
 
 | 开关 | 本次新增权限 |
 | --- | --- |
@@ -26,7 +28,8 @@ sandbox --groups
 | `--online` | 经物理默认出口访问公网 IPv4，使用 223.5.5.5 和 119.29.29.29 解析域名 |
 | `--lan` | 当前物理出口的直连 IPv4 局域网，单独启用时按 IP 访问 |
 | `--group 名称` | 一个独立的二层实验网络，可重复 |
-| `--gui` | 独立的平铺桌面、Xwayland、会话 D-Bus、拼音与剪贴板 |
+| `--gui` | 嵌套 Hyprland、一个 GPU 渲染节点、独立的 Xwayland、会话 D-Bus、拼音与剪贴板 |
+| `--gui --software` | 用 Weston 和 Sway 提供独立桌面，不开放 GPU |
 
 多个 `--share` 实例可互相修改甚至删除历史输出。首次使用时会创建交换目录。只放准备交给测试程序的数据，避免硬链接、套接字或挂载点。不要在宿主直接执行输出或信任其中的链接。开放网络后，程序可以发送它能读取的任何数据，包括共享文件和配置快照。
 
@@ -62,13 +65,17 @@ sandbox --check
 
 ### 图形桌面
 
-宿主运行 Hyprland。当前机器在不开放显卡设备时，嵌套 Hyprland 无法创建后端，因此使用受信任的 Weston 软件渲染窗口，内层用 Sway 管理平铺和工作区。仅 Weston 接触宿主 Wayland 套接字。应用处于 Firejail 内，只能看到专用显示服务。不会为兼容性开放显卡、原始输入、音视频或宿主总线。
+在宿主 Hyprland 会话中运行 `sandbox --gui`。启动器通过 `start-hyprland` 加载[沙箱专用配置](../.config/sandbox/desktop/hyprland.lua)，复用[外观模块](../.config/hypr/modules/look_and_feel.lua)的布局、圆角和动画，背景为纯色 `#1e1e2e`。内层不加载宿主自启动项。启动时会检查内层配置错误，检查失败时停止启动。
 
-需要 Xwayland、xorg-xprop、wl-clipboard、Fcitx5 及中文插件、Kitty、Rofi 和 Dolphin。已安装 Weston 和 Sway 时可直接使用。也可单独从 Arch 镜像下载，按本机 pacman 同步数据库校验，在用户缓存 `~/.cache/dotfiles-sandbox/gui` 中展开。系统升级后若库版本不匹配，请关闭实例并重新同步。
+只有受信任的显示层连接宿主 Wayland。应用在 Firejail 内启动，只能连接本实例的显示服务，使用独立的 X11 认证凭据。应用无法访问宿主或内层 Hyprland 控制套接字、原始输入设备、音视频设备和宿主总线。
+
+默认图形模式使用 Mesa，按名称选择第一个可读写的 AMD 或 Intel 渲染节点（`amdgpu`、`i915` 或 `xe`）。显示层和应用都能访问这个节点和筛选后的只读显卡信息，无法打开 `/dev/dri/card*`。开放渲染节点会增加应用可调用的内核驱动接口。没有兼容设备或希望禁用 GPU 时，显式使用 `sandbox --gui --software`。此时 Weston 承载外层窗口，Sway 管理内层窗口和工作区。普通终端不开放 GPU。
+
+两种模式都需要 Xwayland、xorg-xprop、wl-clipboard、Fcitx5 及中文插件、Kitty、Rofi 和 Dolphin。用 `sandbox --check --gui` 检查默认桌面。仅软件模式额外需要 Weston 和 Sway。可使用系统安装的版本，也可运行以下脚本从 Arch 镜像下载，按本机 pacman 同步数据库校验后展开到 `~/.cache/dotfiles-sandbox/gui`。系统升级后若库版本不匹配，请关闭实例并重新同步。
 
 ```bash
 python3 -IB scripts/sync-sandbox-desktop.py
-sandbox --check --gui
+sandbox --check --gui --software
 ```
 
 宿主 [快捷键模块](../.config/hypr/modules/sandbox.lua) 同时核对活动窗口 PID、进程名称、启动时间和启动器登记。窗口失焦或消失后恢复宿主快捷键。Ctrl+Shift+Esc 可在当前焦点周期紧急恢复。新安装后若快捷键未生效，用 `hyprctl configerrors` 查看配置错误。
@@ -77,6 +84,7 @@ sandbox --check --gui
 | --- | --- |
 | Alt+Enter / Space / E | Kitty / Rofi / Dolphin |
 | Alt+Q | 关闭窗口 |
+| Alt+Backspace | 退出内层桌面 |
 | Alt+H/J/K/L | 切换焦点 |
 | Alt+Shift+H/J/K/L | 交换相邻窗口 |
 | Alt+1 到 Alt+0 | 工作区 1 到 10 |

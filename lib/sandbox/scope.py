@@ -16,7 +16,8 @@ work = Path(sys.argv[2])
 opts = json.loads((work / "request").read_text())
 profile = work / "instance.profile"
 includes = [PROFILE, *(PROFILE.with_name(f"sandbox-{flag}.inc") for flag in ("share", "gui") if opts[flag])]
-profile.write_text("".join(f"include {path}\n" for path in includes))
+profile.write_text("".join(f"include {path}\n" for path in includes) +
+                   ("no3d\n" if opts["software"] else ""))
 command = ["/usr/bin/firejail", "--quiet", f"--profile={profile}", "--",
            "/usr/bin/python3", "-IB", HERE / "environment.py", *sys.argv[2:]]
 
@@ -33,11 +34,11 @@ def stop(*_):
 for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
     signal.signal(sig, stop if sig != signal.SIGINT else lambda *_: None)
 try:
-    with display(work) if opts["gui"] else nullcontext() as compositor:
+    with display(work, opts) if opts["gui"] else nullcontext() as window:
+        watched = [parent] if window is None else [parent, window]
         app = subprocess.Popen(command, env=clean())
         while app.poll() is None:
-            if (stopping or select.select([parent], [], [], .15)[0] or
-                    (compositor is not None and compositor.poll() is not None)):
+            if stopping or select.select(watched, [], [], .15)[0]:
                 app.terminate()
                 try:
                     app.wait(timeout=8)
@@ -46,6 +47,8 @@ try:
                     app.wait()
                 break
         sys.exit(app.returncode)
+except (OSError, ValueError, RuntimeError) as exc:
+    sys.exit(f"FAIL {exc}")
 finally:
     if select.select([parent], [], [], 0)[0]:
         with registry():

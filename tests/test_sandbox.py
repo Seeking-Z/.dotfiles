@@ -18,10 +18,11 @@ class Arguments(unittest.TestCase):
         for flags, expected in (
             ("", "OFFLINE"),
             ("--lan", "LAN"),
+            ("--gui --software", "OFFLINE GUI SW"),
             ("--online --share", "ONLINE SHARE"),
             ("--group web --group web", "OFFLINE GROUP=web"),
             ("--gui --share --online --lan --group web --group db",
-             "ONLINE+LAN GROUP=web,db SHARE GUI"),
+             "ONLINE+LAN GROUP=web,db SHARE GUI GPU"),
         ):
             opts = launcher.parse(["--name", "api", *flags.split(), "--", "echo", "private"])
             self.assertEqual(launcher.prompt_label(vars(opts)), "sandbox/api " + expected)
@@ -40,7 +41,7 @@ class Arguments(unittest.TestCase):
         groups = "--group a --group b --group c --group d"
         launcher.parse(groups.split())
         with contextlib.redirect_stderr(io.StringIO()):
-            for invalid in ("--on", "--group A", "--name ../x", "--list --share",
+            for invalid in ("--software", "--on", "--group A", "--name ../x", "--list --share",
                             "--group " + "x"*33, "--check -- sh", groups + " --online",
                             groups + " --lan", groups + " --group e"):
                 with self.assertRaises(SystemExit, msg=invalid):

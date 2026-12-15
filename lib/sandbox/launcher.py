@@ -31,12 +31,15 @@ def parse(argv):
     for flag, help_text in (("check", "实测隔离"), ("list", "列出实例"), ("groups", "列出网络组"),
                             ("sync-deps", "从本地插件仓库同步可信代码")):
         actions.add_argument("--" + flag, action="store_true", help=help_text)
-    for flag, help_text in (("online", "公网"), ("lan", "物理局域网"), ("share", "文件交换"), ("gui", "嵌套桌面")):
+    for flag, help_text in (("online", "公网"), ("lan", "物理局域网"), ("share", "文件交换"), ("gui", "Hyprland 桌面及 GPU 渲染")):
         p.add_argument("--" + flag, action="store_true", help=help_text)
+    p.add_argument("--software", action="store_true", help="配合 --gui 使用 Weston/Sway 软件渲染，禁用 GPU")
     p.add_argument("--group", action="append", default=[], help="实验组，可重复")
     p.add_argument("--name", help="实例名")
     pos = argv.index("--") if "--" in argv else len(argv)
     opts = p.parse_args(argv[:pos])
+    if opts.software and not opts.gui:
+        p.error("--software 需要 --gui")
     opts.command = argv[pos+1:]
     if pos < len(argv) and (not opts.command or opts.check):
         p.error("-- 后需要程序，检查模式不接受程序")
@@ -60,6 +63,11 @@ def registry():
         raise ValueError("运行目录权限异常")
     with (BASE / ".lock").open("a") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
+        # A killed scope cannot remove its keyboard registration on exit.
+        for marker in BASE.glob("window-*"):
+            pid = marker.name.removeprefix("window-")
+            if pid.isdecimal() and not Path("/proc", pid).exists():
+                marker.unlink(missing_ok=True)
         live = {}
         for work in BASE.glob("instance-*"):
             with (work / "lock").open("a") as lock:
@@ -81,6 +89,8 @@ def prompt_label(opts):
     if opts["group"]:
         parts.append("GROUP=" + ",".join(opts["group"]))
     parts.extend(key.upper() for key in ("share", "gui") if opts[key])
+    if opts["gui"]:
+        parts.append("SW" if opts["software"] else "GPU")
     return " ".join(parts)
 
 

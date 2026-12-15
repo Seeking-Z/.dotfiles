@@ -77,14 +77,27 @@ def main():
     env = clean()
     if opts["gui"]:
         from snapshot import CONFIG
-        args += ["--ro-bind", work / "weston/inside", "/weston",
-                 "--ro-bind", HERE / "desktop.py", "/desktop.py",
-                 "--ro-bind", CONFIG / "desktop/session.conf", "/session.conf",
-                 "--ro-bind", CONFIG / "desktop/swap.py", "/swap.py",
-                 "--ro-bind", CONFIG / "desktop/sway.conf", "/desktop.conf"]
-        if (CACHE / "gui").is_dir():
-            args += ["--ro-bind", CACHE / "gui", "/opt/gui"]
-            env.update(PATH="/opt/gui/bin:/usr/bin", LD_LIBRARY_PATH="/opt/gui/lib")
+        args += ["--ro-bind", HERE / "desktop.py", "/desktop.py",
+                 "--ro-bind", CONFIG / "desktop/session.conf", "/session.conf"]
+        if opts["software"]:
+            args += ["--ro-bind", work / "display/inside", "/weston",
+                     "--ro-bind", CONFIG / "desktop/swap.py", "/swap.py",
+                     "--ro-bind", CONFIG / "desktop/sway.conf", "/desktop.conf"]
+            if (CACHE / "gui").is_dir():
+                args += ["--ro-bind", CACHE / "gui", "/opt/gui"]
+                env.update(PATH="/opt/gui/bin:/usr/bin", LD_LIBRARY_PATH="/opt/gui/lib")
+        else:
+            import gpu
+            opts["render"] = (work / "render").read_text()
+            args += gpu.mounts(work, opts["render"])
+            # Never expose the compositor runtime directory or its control socket.
+            wayland = work / "display" / (work / "wayland").read_text()
+            args += ["--ro-bind", wayland, Path(env["XDG_RUNTIME_DIR"]) / "wayland-0",
+                     "--ro-bind", work / "display/events", "/desktop-events",
+                     "--ro-bind", work / "Xauthority", "/Xauthority",
+                     "--ro-bind", work / "x11/X0", "/tmp/.X11-unix/X0"]
+            env.update(__EGL_VENDOR_LIBRARY_FILENAMES=gpu.MESA,
+                       WAYLAND_DISPLAY="wayland-0", DISPLAY=":0", XAUTHORITY="/Xauthority", XDG_CURRENT_DESKTOP="Hyprland")
     args += ["--", "/usr/bin/python3", "-IB", "/check.py", json.dumps(opts), *sys.argv[2:]]
     os.execve(args[0], args, env)
 

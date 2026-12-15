@@ -10,7 +10,7 @@ import sys
 
 SOCKET = "/run/sandbox-network/control"
 LEGACY_SOCKET = "/run/dotfiles-sandbox/control"
-UNIT = Path("/etc/systemd/system/sandbox-network.socket")
+UNIT = Path("/etc/systemd/system/sandbox-network.service")
 
 
 def endpoint():
@@ -25,7 +25,7 @@ def authorize(base):
             return
         if not UNIT.is_file():
             raise ValueError("沙箱网络服务未部署")
-        print("本次开机首次使用沙箱网络，请验证管理员身份。", file=sys.stderr)
+        print("启动沙箱网络服务，请验证管理员身份。", file=sys.stderr)
         if os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"):
             auth = ["/usr/bin/pkexec", "--disable-internal-agent"]
         else:

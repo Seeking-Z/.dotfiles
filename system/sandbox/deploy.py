@@ -10,7 +10,7 @@ import tempfile
 
 BASE = Path("/usr/local/lib/sandbox-network")
 UNIT = Path("/etc/systemd/system/sandbox-network.service")
-SOCKET = UNIT.with_suffix(".socket")
+OLD_SOCKET = UNIT.with_suffix(".socket")
 BACKUP = Path("/var/lib/sandbox-network")
 OLD_BASE = BASE.with_name("dotfiles-sandbox")
 OLD_UNIT = UNIT.with_name("dotfiles-sandbox.service")
@@ -21,8 +21,7 @@ SOURCE = Path(__file__).resolve().parent
 
 def contents(uid):
     files = {BASE / p: (SOURCE / p).read_bytes() for p in ASSETS}
-    for unit in (UNIT, SOCKET):
-        files[unit] = (SOURCE / "systemd" / unit.name).read_bytes().replace(b"@UID@", str(uid).encode())
+    files[UNIT] = (SOURCE / "systemd" / UNIT.name).read_bytes().replace(b"@UID@", str(uid).encode())
     return files
 
 
@@ -31,7 +30,12 @@ def service(*args, check=True):
 
 
 def validate():
-    for base, units in ((BASE, (UNIT, SOCKET)), (OLD_BASE, (OLD_UNIT,))):
+    if OLD_SOCKET.is_symlink() or (OLD_SOCKET.exists() and (
+            not UNIT.is_file() or not OLD_SOCKET.is_file()
+            or "Requires=sandbox-network.socket" not in UNIT.read_text().splitlines()
+            or "ListenSequentialPacket=/run/sandbox-network/control" not in OLD_SOCKET.read_text().splitlines())):
+        raise ValueError("保留非托管的同名套接字单元")
+    for base, units in ((BASE, (UNIT,)), (OLD_BASE, (OLD_UNIT,))):
         if (RUN / base.name / "owned.json").exists():
             raise ValueError("请先关闭网络实例")
         if any(path.is_symlink() for path in (base, *units)):
@@ -52,10 +56,10 @@ def save():
     for base in (BASE, OLD_BASE):
         if base.exists():
             shutil.copytree(base, saved / base.name)
-    for unit in (UNIT, SOCKET, OLD_UNIT):
+    for unit in (UNIT, OLD_SOCKET, OLD_UNIT):
         if unit.exists():
             shutil.copy2(unit, saved / unit.name)
-            if unit != UNIT:  # The socket activates the static service.
+            if unit != UNIT or not OLD_SOCKET.exists():
                 active = service("is-active", "--quiet", unit.name, check=False).returncode == 0
                 enabled = unit == OLD_UNIT and service("is-enabled", "--quiet", unit.name, check=False).returncode == 0
                 flags[unit.name] = [active, enabled]
@@ -64,8 +68,8 @@ def save():
 
 
 def remove():
-    if SOCKET.exists() and service("is-active", "--quiet", SOCKET.name, check=False).returncode == 0:
-        service("stop", SOCKET.name)
+    if OLD_SOCKET.exists() and service("is-active", "--quiet", OLD_SOCKET.name, check=False).returncode == 0:
+        service("stop", OLD_SOCKET.name)
     if UNIT.exists() and service("is-active", "--quiet", UNIT.name, check=False).returncode == 0:
         service("stop", UNIT.name)
     if OLD_UNIT.exists():
@@ -73,14 +77,14 @@ def remove():
     for path in (BASE, OLD_BASE):
         if path.exists():
             shutil.rmtree(path)
-    for unit in (UNIT, SOCKET, OLD_UNIT):
+    for unit in (UNIT, OLD_SOCKET, OLD_UNIT):
         unit.unlink(missing_ok=True)
 
 
 def restore(saved):
     flags = json.loads((saved / "state").read_text())
     remove()
-    for path in (BASE, OLD_BASE, UNIT, SOCKET, OLD_UNIT):
+    for path in (BASE, OLD_BASE, UNIT, OLD_SOCKET, OLD_UNIT):
         src = saved / path.name
         if src.is_dir():
             shutil.copytree(src, path)
@@ -125,7 +129,7 @@ def update(action, uid):
                 target.chmod(0o644)
             (BASE / ".managed").touch()
             service("daemon-reload")
-            service("cat", "--quiet", SOCKET.name, UNIT.name)
+            service("cat", "--quiet", UNIT.name)
             temp = latest.with_suffix(".new")
             temp.write_text(saved.name)
             temp.replace(latest)

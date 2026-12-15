@@ -1,11 +1,14 @@
 [Unit]
 Description=Sandbox network manager
-Requires=sandbox-network.socket
-After=sandbox-network.socket ufw.service network.target
+After=ufw.service network.target
 Wants=ufw.service
 
 [Service]
-Type=simple
+Type=notify
+Restart=on-failure
+RuntimeDirectory=sandbox-network
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=restart
 ExecStart=/usr/bin/python3 -IB /usr/local/lib/sandbox-network/network/manager.py @UID@
 ExecStopPost=/usr/bin/python3 -IB /usr/local/lib/sandbox-network/network/manager.py @UID@ clean
 UMask=0077
@@ -13,7 +16,7 @@ ProtectHome=yes
 ProtectSystem=strict
 PrivateTmp=yes
 NoNewPrivileges=yes
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_NET_RAW CAP_CHOWN
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
 ReadWritePaths=/run/sandbox-network
 Environment=PATH=/usr/bin

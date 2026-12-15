@@ -42,7 +42,7 @@ class Networking(unittest.TestCase):
 
     def test_first_request_needs_authentication(self):
         with tempfile.TemporaryDirectory() as tmp, patch.multiple(network,
-                UNIT=Path(tmp) / deploy.SOCKET.name, SOCKET=str(Path(tmp) / "control")), \
+                UNIT=Path(tmp) / deploy.UNIT.name, SOCKET=str(Path(tmp) / "control")), \
                 patch.dict(os.environ, WAYLAND_DISPLAY="wayland-1"), \
                 patch.object(network.subprocess, "run") as run:
             network.UNIT.touch()
@@ -50,7 +50,7 @@ class Networking(unittest.TestCase):
             with self.assertRaises(ValueError):
                 network.authorize(Path(tmp))
             run.assert_called_once_with(["/usr/bin/pkexec", "--disable-internal-agent",
-                                         "/usr/bin/systemctl", "start", "sandbox-network.socket"], timeout=120)
+                                         "/usr/bin/systemctl", "start", "sandbox-network.service"], timeout=120)
             with patch.object(Path, "is_socket", return_value=True):
                 network.authorize(Path(tmp))
                 self.assertEqual(run.call_count, 1)
@@ -62,7 +62,7 @@ class Deployment(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.base = Path(folder.name)
         paths = {key: self.base / getattr(deploy, key).name
-                 for key in ("BASE", "UNIT", "SOCKET", "OLD_BASE", "OLD_UNIT", "BACKUP", "RUN")}
+                 for key in ("BASE", "UNIT", "OLD_SOCKET", "OLD_BASE", "OLD_UNIT", "BACKUP", "RUN")}
         paths["BACKUP"] = self.base / "backup"
         self.enterContext(patch.multiple(deploy, **paths))
         self.service = self.enterContext(patch.object(deploy, "service"))
@@ -76,16 +76,16 @@ class Deployment(unittest.TestCase):
     def test_deployment(self):
         deploy.deploy("apply", 1000)
         self.assertIn("manager.py 1000", deploy.UNIT.read_text())
-        self.assertIn("SocketUser=1000", deploy.SOCKET.read_text())
-        self.assertIn("SocketMode=0600", deploy.SOCKET.read_text())
-        for unit in (deploy.SOCKET, deploy.UNIT):
-            self.assertNotIn("[Install]", unit.read_text())
+        self.assertFalse(deploy.OLD_SOCKET.exists())
+        self.assertNotIn("sandbox-network.socket", deploy.UNIT.read_text())
+        self.assertNotIn("[Install]", deploy.UNIT.read_text())
+        self.assertIn("Type=notify", deploy.UNIT.read_text())
         self.assertFalse(any(c.args[0] in ("enable", "start") for c in self.service.call_args_list))
         latest = (deploy.BACKUP / "latest").read_text()
         deploy.deploy("apply", 1000)
         self.assertEqual((deploy.BACKUP / "latest").read_text(), latest)
         deploy.deploy("restore", 1000)
-        self.assertFalse(any(path.exists() for path in (deploy.BASE, deploy.UNIT, deploy.SOCKET)))
+        self.assertFalse(any(path.exists() for path in (deploy.BASE, deploy.UNIT, deploy.OLD_SOCKET)))
 
     def test_migration_and_restore(self):
         self.legacy()
@@ -97,6 +97,19 @@ class Deployment(unittest.TestCase):
         self.assertIn(call("enable", deploy.OLD_UNIT.name), self.service.call_args_list)
         self.assertIn(call("start", deploy.OLD_UNIT.name), self.service.call_args_list)
 
+    def test_socket_migration_and_restore(self):
+        deploy.BASE.mkdir()
+        (deploy.BASE / ".managed").touch()
+        deploy.UNIT.write_text("Requires=sandbox-network.socket\n")
+        deploy.OLD_SOCKET.write_text("ListenSequentialPacket=/run/sandbox-network/control\n")
+        deploy.deploy("apply", 1000)
+        self.assertFalse(deploy.OLD_SOCKET.exists())
+        self.assertIn(call("stop", deploy.OLD_SOCKET.name), self.service.call_args_list)
+        self.assertNotIn("sandbox-network.socket", deploy.UNIT.read_text())
+        deploy.deploy("restore", 1000)
+        self.assertTrue(deploy.OLD_SOCKET.is_file())
+        self.assertIn(call("start", deploy.OLD_SOCKET.name), self.service.call_args_list)
+
     def test_busy_or_unmanaged(self):
         self.legacy()
         state = deploy.RUN / deploy.OLD_BASE.name / "owned.json"
@@ -105,10 +118,10 @@ class Deployment(unittest.TestCase):
         with self.assertRaises(ValueError):
             deploy.deploy("apply", 1000)
         state.unlink()
-        deploy.SOCKET.write_text("unmanaged")
+        deploy.OLD_SOCKET.write_text("unmanaged")
         with self.assertRaises(ValueError):
             deploy.deploy("apply", 1000)
-        self.assertEqual(deploy.SOCKET.read_text(), "unmanaged")
+        self.assertEqual(deploy.OLD_SOCKET.read_text(), "unmanaged")
         self.service.assert_not_called()
 
     def test_failed_reload_restores_files(self):
@@ -121,4 +134,4 @@ class Deployment(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             deploy.deploy("apply", 1000)
         self.assertEqual(deploy.OLD_UNIT.read_text(), "previous deployment")
-        self.assertFalse(deploy.UNIT.exists() or deploy.BASE.exists() or deploy.SOCKET.exists())
+        self.assertFalse(deploy.UNIT.exists() or deploy.BASE.exists() or deploy.OLD_SOCKET.exists())

@@ -16,7 +16,6 @@ import policy
 RUN = Path("/run/sandbox-network")
 STATE = RUN / "owned.json"
 SOCKET = RUN / "control"
-IDLE_SECONDS = 10
 FAMILIES = ("inet", "bridge")
 SYS = Path("/proc/sys/net")
 
@@ -243,11 +242,9 @@ class Broker:
                 os.close(pidfd)
 
     def serve(self, uid, server):
-        # PID 1 retains the listener, including connections queued during exit.
+        # Only poll the uplink while it is in use. Stay blocked when idle.
         while True:
-            ready = select.select([*self.watches, server], [], [], 2 if self.active else IDLE_SECONDS)[0]
-            if not ready and not self.active:
-                return
+            ready = select.select([*self.watches, server], [], [], 2 if self.active else None)[0]
             for fd in ready:
                 if fd is server:
                     with server.accept()[0] as conn:
@@ -272,27 +269,33 @@ class Broker:
                     raise RuntimeError("路由变更，断开实验网络，请重新启动实例")
 
 
-def listener():
-    if os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
-        raise RuntimeError("需要 sandbox-network.socket 提供监听套接字")
-    server = socket.socket(fileno=3)
-    server.set_inheritable(False)
-    if (server.family != socket.AF_UNIX or server.type != socket.SOCK_SEQPACKET or
-            server.getsockname() != str(SOCKET) or not server.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)):
-        server.close()
-        raise RuntimeError("网络监听套接字不匹配")
+def listener(uid):
+    # The service exclusively owns its root-managed runtime directory.
+    SOCKET.unlink(missing_ok=True)
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    server.bind(str(SOCKET))
+    SOCKET.chmod(0o600)
+    server.listen(16)
+    os.chown(SOCKET, uid, -1)
     return server
 
 
 if __name__ == "__main__":
     os.umask(0o077)
     if len(sys.argv) == 3 and sys.argv[2] == "clean":
+        SOCKET.unlink(missing_ok=True)
         cleanup()
     else:
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-        with listener() as server:
-            broker = Broker()
+        uid = int(sys.argv[1])
+        notify = os.environ.pop("NOTIFY_SOCKET")
+        broker = Broker()
+        with listener(uid) as server:
             try:
-                broker.serve(int(sys.argv[1]), server)
+                # systemctl start must wait for a usable control socket.
+                with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as ready:
+                    ready.sendto(b"READY=1", "\0" + notify[1:] if notify.startswith("@") else notify)
+                broker.serve(uid, server)
             finally:
+                SOCKET.unlink(missing_ok=True)
                 cleanup()

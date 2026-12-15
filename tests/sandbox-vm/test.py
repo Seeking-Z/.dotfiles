@@ -70,11 +70,8 @@ def connect(src, dest, ok):
     assert p.stdout.readline().strip() == str(int(ok)), (item["name"], dest, ok)
 
 
-listener = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-listener.bind(str(m.SOCKET))
-m.SOCKET.chmod(0o600)
-os.chown(m.SOCKET, 1000, -1)
-listener.listen(16)
+listener = m.listener(1000)
+assert m.SOCKET.stat().st_uid == 1000 and m.SOCKET.stat().st_mode & 0o777 == 0o600
 pid = os.fork()
 if not pid:
     try:
@@ -112,10 +109,20 @@ assert not m.STATE.exists() and not m.tables()
 assert m.forwarding("wire").read_text().strip() == "0"
 assert "sb-ext" not in m.cmd("iptables", "-S")
 assert not any(p.name.startswith(("sb-ext", "sb-br", "sb-p")) for p in Path("/sys/class/net").iterdir())
-assert os.waitpid(pid, 0) == (pid, 0)
-assert m.SOCKET.is_socket()
 listener.close()
-print("PASS idle exit", flush=True)
+time.sleep(11)
+assert os.waitpid(pid, os.WNOHANG) == (0, 0)
+again, _ = launch("again", False, False, "web")
+again.stdin.close()
+assert again.wait(timeout=10) == 0
+for _ in range(100):
+    if not m.STATE.exists():
+        break
+    time.sleep(.1)
+assert not m.STATE.exists() and not m.tables()
+os.kill(pid, 15)
+os.waitpid(pid, 0)
+print("PASS same manager after idle", flush=True)
 # PID 1 here is the RAM-root test harness. Exercise real root file operations,
 # substituting only the systemd control plane.
 sys.path.insert(0, "/sandbox")
@@ -133,6 +140,6 @@ deploy.deploy("apply", 1000)
 assert (deploy.BACKUP / "latest").read_text() == first
 assert all(p.stat().st_uid == 0 and p.read_bytes() == data for p, data in deploy.contents(1000).items())
 deploy.deploy("restore", 1000)
-assert not deploy.BASE.exists() and not deploy.UNIT.exists() and not deploy.SOCKET.exists()
+assert not deploy.BASE.exists() and not deploy.UNIT.exists() and not deploy.OLD_SOCKET.exists()
 assert not any(a[0] in ("enable", "start") for a in actions)
 print("PASS sandbox-vm", flush=True)

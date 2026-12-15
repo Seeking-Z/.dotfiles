@@ -25,9 +25,10 @@ def preview(uid):
     print("备份目录", deploy.BACKUP)
     if deploy.OLD_UNIT.exists():
         print("迁移旧服务，备份后停用并移除", deploy.OLD_UNIT, deploy.OLD_BASE)
-    for unit in (deploy.SOCKET, deploy.UNIT):
-        print(deploy.contents(uid)[unit].decode())
-    print("开机后首次使用网络需管理员验证，最后一个网络实例退出后空闲", manager.IDLE_SECONDS, "秒停止服务")
+    if deploy.OLD_SOCKET.exists():
+        print("备份并移除旧套接字单元", deploy.OLD_SOCKET)
+    print(deploy.contents(uid)[deploy.UNIT].decode())
+    print("首次使用网络需管理员验证，服务持续运行至关机或手动停止")
     link = manager.link()
     if not link:
         raise ValueError("当前没有可确认的物理默认出口")
@@ -44,7 +45,7 @@ def sudo(*args):
 
 
 def stage(action, uid):
-    paths = (*deploy.ASSETS, "systemd/" + deploy.UNIT.name, "systemd/" + deploy.SOCKET.name, "deploy.py")
+    paths = (*deploy.ASSETS, "systemd/" + deploy.UNIT.name, "deploy.py")
     hashes = {name: digest((ROOT / name).read_bytes()) for name in paths}
     tmp = Path(sudo("/usr/bin/mktemp", "-d", "/run/dotfiles-stage.XXXXXXXXXX"))
     if tmp.parent != Path("/run") or not tmp.name.startswith("dotfiles-stage."):
@@ -72,21 +73,21 @@ def main():
         for path, data in deploy.contents(uid).items():
             if not path.is_file() or path.stat().st_uid or path.stat().st_mode & 0o022 or path.read_bytes() != data:
                 sys.exit(f"FAIL {path}")
-        for unit in (deploy.SOCKET, deploy.UNIT):
-            state = subprocess.check_output(["systemctl", "show", "-p", "UnitFileState", "--value", unit.name],
-                                            text=True).strip()
-            if state != "static":
-                sys.exit(f"FAIL {unit.name} 状态异常 {state}")
-        if deploy.OLD_UNIT.exists() or deploy.OLD_BASE.exists():
+        state = subprocess.check_output(["systemctl", "show", "-p", "UnitFileState", "--value", deploy.UNIT.name],
+                                        text=True).strip()
+        if state != "static":
+            sys.exit(f"FAIL {deploy.UNIT.name} 状态异常 {state}")
+        if deploy.OLD_SOCKET.exists() or deploy.OLD_UNIT.exists() or deploy.OLD_BASE.exists():
             sys.exit("FAIL 旧版网络服务未移除")
-        active = deploy.service("is-active", "--quiet", deploy.SOCKET.name, check=False).returncode == 0
-        if active:
+        active = subprocess.check_output(["systemctl", "show", "-p", "ActiveState", "--value", deploy.UNIT.name],
+                                         text=True).strip()
+        if active == "active":
             if (not manager.SOCKET.is_socket() or manager.SOCKET.stat().st_uid != uid
                     or manager.SOCKET.stat().st_mode & 0o777 != 0o600):
                 sys.exit("FAIL 网络服务套接字")
-            print("PASS 本次开机已授权，套接字身份与权限正确")
-        elif manager.SOCKET.exists() or deploy.service("is-active", "--quiet", deploy.UNIT.name, check=False).returncode == 0:
-            sys.exit("FAIL 监听未启用但服务或套接字仍存在")
+            print("PASS 服务已启动，本地接口身份与权限正确")
+        elif active != "inactive" or manager.SOCKET.exists():
+            sys.exit(f"FAIL 服务或本地接口状态异常 {active}")
         else:
             print("PASS 未授权，首次使用沙箱网络时验证")
     else:

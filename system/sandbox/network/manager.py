@@ -13,9 +13,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import policy
 
-RUN = Path("/run/dotfiles-sandbox")
+RUN = Path("/run/sandbox-network")
 STATE = RUN / "owned.json"
 SOCKET = RUN / "control"
+IDLE_SECONDS = 10
 FAMILIES = ("inet", "bridge")
 SYS = Path("/proc/sys/net")
 
@@ -86,7 +87,7 @@ def forwarding(dev):
 def exception(port, dev, add):
     for direction in (["-i", port, "-o", dev], ["-i", dev, "-o", port, "-m", "conntrack",
                                                 "--ctstate", "ESTABLISHED,RELATED"]):
-        args = ["FORWARD", *direction, "-m", "comment", "--comment", "dotfiles-sandbox", "-j", "ACCEPT"]
+        args = ["FORWARD", *direction, "-m", "comment", "--comment", "sandbox-network", "-j", "ACCEPT"]
         if add:
             cmd("iptables", "-w", "3", "-I", *args)
         else:
@@ -117,7 +118,7 @@ def cleanup():
     owned = json.loads(STATE.read_text())
     for dev in owned["ports"]:
         delete(dev)
-        if dev.startswith("dsx"):
+        if dev.startswith("sb-ext"):
             exception(dev, owned["phy"], False)
     for br in owned["bridges"]:
         delete(br)
@@ -154,7 +155,7 @@ def attach(fd, port, name, prefix, master=None):
 class Broker:
     def __init__(self):
         cleanup()
-        if tables() or any(p.name.startswith(("dsb", "dsx", "dsp")) for p in Path("/sys/class/net").iterdir()):
+        if tables() or any(p.name.startswith(("sb-br", "sb-ext", "sb-p")) for p in Path("/sys/class/net").iterdir()):
             raise RuntimeError("沙箱专用资源名称冲突")
         self.active = {}
         self.watches = {}
@@ -227,7 +228,13 @@ class Broker:
         conn.settimeout(2)
         pidfd, net = peer(conn, uid)
         try:
-            req = json.loads(conn.recv(2048))
+            raw = conn.recv(2049)
+            if len(raw) > 2048:
+                raise ValueError("网络请求过长")
+            try:
+                req = json.loads(raw)
+            except RecursionError as exc:
+                raise ValueError("网络请求嵌套过深") from exc
             item = self.add(req, pidfd, net)
             conn.sendall(json.dumps(item).encode())
         finally:
@@ -235,37 +242,46 @@ class Broker:
             if pidfd not in self.watches:
                 os.close(pidfd)
 
-    def serve(self, uid):
-        SOCKET.unlink(missing_ok=True)
-        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as server:
-            server.bind(str(SOCKET))
-            SOCKET.chmod(0o600)
-            os.chown(SOCKET, uid, -1)
-            server.listen(16)
-            while True:
-                ready = select.select([*self.watches, server], [], [], 2)[0]
-                for fd in ready:
-                    if fd is server:
-                        with server.accept()[0] as conn:
+    def serve(self, uid, server):
+        # PID 1 retains the listener, including connections queued during exit.
+        while True:
+            ready = select.select([*self.watches, server], [], [], 2 if self.active else IDLE_SECONDS)[0]
+            if not ready and not self.active:
+                return
+            for fd in ready:
+                if fd is server:
+                    with server.accept()[0] as conn:
+                        try:
+                            self.handle(conn, uid)
+                        except (OSError, ValueError, subprocess.SubprocessError) as e:
+                            print("拒绝请求", e, getattr(e, "stderr", ""), file=sys.stderr, flush=True)
                             try:
-                                self.handle(conn, uid)
-                            except (OSError, ValueError, subprocess.SubprocessError) as e:
-                                print("拒绝请求", e, getattr(e, "stderr", ""), file=sys.stderr, flush=True)
-                                try:
-                                    conn.sendall(b'{"error":true}')
-                                except OSError:
-                                    pass
-                    else:
-                        self.remove(self.watches.pop(fd))
-                        os.close(fd)
-                if self.active:
-                    try:
-                        current = link()
-                    except ValueError:
-                        current = False
-                    if current is False or (self.uplink and current != self.uplink):
-                        # Disconnect before reclassification. Never silently widen an existing lease.
-                        raise RuntimeError("路由变更，断开实验网络，请重新启动实例")
+                                conn.sendall(b'{"error":true}')
+                            except OSError:
+                                pass
+                else:
+                    self.remove(self.watches.pop(fd))
+                    os.close(fd)
+            if self.active:
+                try:
+                    current = link()
+                except ValueError:
+                    current = False
+                if current is False or (self.uplink and current != self.uplink):
+                    # Disconnect before reclassification. Never silently widen an existing lease.
+                    raise RuntimeError("路由变更，断开实验网络，请重新启动实例")
+
+
+def listener():
+    if os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
+        raise RuntimeError("需要 sandbox-network.socket 提供监听套接字")
+    server = socket.socket(fileno=3)
+    server.set_inheritable(False)
+    if (server.family != socket.AF_UNIX or server.type != socket.SOCK_SEQPACKET or
+            server.getsockname() != str(SOCKET) or not server.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)):
+        server.close()
+        raise RuntimeError("网络监听套接字不匹配")
+    return server
 
 
 if __name__ == "__main__":
@@ -273,9 +289,10 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[2] == "clean":
         cleanup()
     else:
-        broker = Broker()
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-        try:
-            broker.serve(int(sys.argv[1]))
-        finally:
-            cleanup()
+        with listener() as server:
+            broker = Broker()
+            try:
+                broker.serve(int(sys.argv[1]), server)
+            finally:
+                cleanup()

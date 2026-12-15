@@ -100,13 +100,18 @@ python3 -IB scripts/install-sandbox-network.py apply
 python3 -IB scripts/install-sandbox-network.py check
 ```
 
-安装器将文件复制到 root 独占的临时目录，逐一比对 SHA-256，再执行受保护副本。部署目录为 `/usr/local/lib/dotfiles-sandbox` 和 `/etc/systemd/system/dotfiles-sandbox.service`。root 服务使用受限 capability 集合，包含管理网络、进入网络命名空间及核实进程身份所需的权限。仅授权安装用户通过 `/run/dotfiles-sandbox/control` 提交权限标志、实例名和组名。服务从套接字取得 UID 和进程，固定命名空间及进程描述符，串行分配并随进程退出回收。
+安装器将文件复制到 root 独占的临时目录，逐一比对 SHA-256，再执行受保护副本。部署目录为 `/usr/local/lib/sandbox-network`。系统单元为 `/etc/systemd/system/sandbox-network.service` 和 `sandbox-network.socket`，两者都不开机自启。
 
-- 外部接口使用 10.231.0.0/16 中的 /30，实验桥使用 10.232.0.0/16 中的 /24。占用专用前缀 dsx、dsb、dsp，冲突时拒绝启动。
-- 物理网卡不加入网桥。存在外部出口时启用对应接口的 IPv4 转发，并在 iptables FORWARD 插入指定接口对的例外，反向仅允许已建立和关联流量。nftables 的 inet 和 bridge 专用表 `dotfiles_sandbox` 负责目标过滤和 NAT。UFW 默认转发策略保持不变。宿主服务和其他虚拟网段不属于授权出口。禁用实例外部 IPv6。
-- 服务定期检查物理默认出口和直连网段，变化或出现地址冲突时断开网络，需要重启受影响实例。最后一个外部实例退出时恢复对应转发设置。排查时使用 `journalctl -u dotfiles-sandbox.service`、`ip -br link` 和安装器 check。
+每次开机后首次使用 `--online`、`--lan` 或 `--group`（包括相应的 `--check`）时，启动器请求管理员验证以启动 `sandbox-network.socket`。图形会话使用系统验证弹窗，纯终端使用 `sudo -k`。取消时终止此次启动。普通离线终端、文件交换和离线桌面均无需授权。
 
-关闭网络实例，使用与部署一致的仓库版本回退。备份在 `/var/lib/dotfiles-sandbox`，`latest` 指向最近一次实际变更前的状态。重复部署相同版本不会覆盖该备份。首次安装的回退会停用服务并移除对应系统文件。用户配置、依赖缓存和交换文件独立保留。
+- 授权前没有监听入口。授权后 systemd 在 `/run/sandbox-network/control` 等待本地请求，套接字归安装用户所有，权限为 `0600`。收到连接才启动管理进程。最后一个网络实例退出时清理资源，空闲 10 秒后进程退出。套接字保留到关机或手动停止，注销、锁屏或进程退出都不会撤销授权。
+- 该权限按系统账号授予。同账号进程可唤醒服务，也能通过启动器申请网络。服务检查连接方 UID、降权状态、进程和网络命名空间，仅受理固定字段的请求，不能区分同一账号下的不同操作者。root 进程保留管理网络、进入命名空间和核实进程身份所需的权限。
+- 关闭网络实例后，执行 `sudo systemctl stop sandbox-network.socket` 可提前撤销本次授权。下次联网会重新验证。用 `systemctl status sandbox-network.socket sandbox-network.service` 查看状态，空闲时服务显示 inactive 属于正常情况。安装器 check 不触发授权。
+- 出口网卡如 `sb-ext1`，使用 10.231.0.0/16 中的 /30。实验网桥如 `sb-br1`，使用 10.232.0.0/16 中的 /24。端口 `sb-p1g1` 表示实例槽位 1 接入组 1。检测到同前缀设备时拒绝启动。
+- 物理网卡不加入网桥。存在外部出口时启用对应接口的 IPv4 转发，并在 iptables FORWARD 插入指定接口对的例外，反向仅允许已建立和关联流量。nftables 的 inet 和 bridge 专用表 `sandbox_network` 负责目标过滤和 NAT。UFW 默认转发策略保持不变。宿主服务和其他虚拟网段不属于授权出口。禁用实例外部 IPv6。
+- 服务定期检查物理默认出口和直连网段，变化或出现地址冲突时断开网络，需要重启受影响实例。最后一个外部实例退出时恢复对应转发设置。排查时使用 `journalctl -u sandbox-network.service`、`ip -br link` 和安装器 check。
+
+升级前关闭网络实例。安装器会备份并移除原有的 `dotfiles-sandbox.service` 和对应程序目录，保留旧备份。新备份在 `/var/lib/sandbox-network`，`latest` 指向最近一次实际变更前的状态。重复部署相同版本不会覆盖该备份。使用与部署一致的仓库版本回退。首次安装的回退会移除新单元及程序，旧版迁移的回退会恢复旧服务和原来的启用状态。用户配置、依赖缓存和交换文件独立保留。
 
 ```bash
 python3 -IB scripts/install-sandbox-network.py restore

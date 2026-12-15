@@ -40,7 +40,7 @@ print("VM network ready", m.link(), flush=True)
 child = """
 import socket, sys, json, os
 s=socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-s.connect('/run/dotfiles-sandbox/control')
+s.connect('/run/sandbox-network/control')
 s.send(sys.argv[1].encode())
 print(s.recv(4096).decode(), flush=True)
 """ + listen + """
@@ -70,15 +70,18 @@ def connect(src, dest, ok):
     assert p.stdout.readline().strip() == str(int(ok)), (item["name"], dest, ok)
 
 
+listener = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+listener.bind(str(m.SOCKET))
+m.SOCKET.chmod(0o600)
+os.chown(m.SOCKET, 1000, -1)
+listener.listen(16)
 pid = os.fork()
 if not pid:
     try:
-        broker.serve(1000)
+        broker.serve(1000, listener)
     finally:
         m.cleanup()
     sys.exit()
-while not m.SOCKET.exists():
-    time.sleep(.1)
 a = launch("web", True, False, "web")
 b = launch("api", False, False, "web", "db")
 c = launch("db", False, True, "db")
@@ -107,24 +110,29 @@ if m.STATE.exists():
     subprocess.run(["ps", "-ef"])
 assert not m.STATE.exists() and not m.tables()
 assert m.forwarding("wire").read_text().strip() == "0"
-assert "dsx" not in m.cmd("iptables", "-S")
-assert not any(p.name.startswith(("dsx", "dsb", "dsp")) for p in Path("/sys/class/net").iterdir())
-assert os.waitpid(pid, os.WNOHANG) == (0, 0)
-os.kill(pid, 15)
-os.waitpid(pid, 0)
+assert "sb-ext" not in m.cmd("iptables", "-S")
+assert not any(p.name.startswith(("sb-ext", "sb-br", "sb-p")) for p in Path("/sys/class/net").iterdir())
+assert os.waitpid(pid, 0) == (pid, 0)
+assert m.SOCKET.is_socket()
+listener.close()
+print("PASS idle exit", flush=True)
 # PID 1 here is the RAM-root test harness. Exercise real root file operations,
 # substituting only the systemd control plane.
 sys.path.insert(0, "/sandbox")
 import deploy
-deploy.BASE = Path("/opt/test-deployment")
+deploy.BASE = Path("/opt/sandbox-network")
+deploy.OLD_BASE = Path("/opt/dotfiles-sandbox")
 actions = []
-deploy.service = lambda *args: actions.append(args)
+def systemctl(*args, **kwargs):
+    actions.append(args)
+    return subprocess.CompletedProcess(args, 1 if args[0].startswith("is-") else 0)
+deploy.service = systemctl
 deploy.deploy("apply", 1000)
 first = (deploy.BACKUP / "latest").read_text()
 deploy.deploy("apply", 1000)
 assert (deploy.BACKUP / "latest").read_text() == first
 assert all(p.stat().st_uid == 0 and p.read_bytes() == data for p, data in deploy.contents(1000).items())
 deploy.deploy("restore", 1000)
-assert not deploy.BASE.exists() and not deploy.UNIT.exists()
-assert ("enable", "--now", deploy.UNIT.name) in actions
+assert not deploy.BASE.exists() and not deploy.UNIT.exists() and not deploy.SOCKET.exists()
+assert not any(a[0] in ("enable", "start") for a in actions)
 print("PASS sandbox-vm", flush=True)

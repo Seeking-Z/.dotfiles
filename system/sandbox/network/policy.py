@@ -7,7 +7,7 @@ EXIT = ip_network("10.231.0.0/16")
 LAB = ip_network("10.232.0.0/16")
 PRIVATE = [ip_network(cidr) for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 SPECIAL = "0.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/3"
-TABLE = "dotfiles_sandbox"
+TABLE = "sandbox_network"
 TEMPLATE = Path(__file__).resolve().parents[1] / "firewall/guard.nft"
 
 
@@ -25,7 +25,7 @@ def validate(req):
 
 
 def uplink(routes, allowed):
-    routes = [r for r in routes if not r.get("dev", "").startswith("dsx")]
+    routes = [r for r in routes if not r.get("dev", "").startswith("sb-ext")]
     for r in routes:
         dst = r.get("dst", "default")
         if dst != "default" and any(ip_network(dst).overlaps(pool) for pool in (EXIT, LAB)):
@@ -52,7 +52,7 @@ def allocate(req, active):
     slot = next(i for i in range(1, 255) if i not in used)
     item = dict(req, slot=slot, groups={})
     if req["online"] or req["lan"]:
-        item["exit"] = dict(dev=f"dsx{slot}", addr=str(EXIT[4*slot+2]), gateway=str(EXIT[4*slot+1]))
+        item["exit"] = dict(dev=f"sb-ext{slot}", addr=str(EXIT[4*slot+2]), gateway=str(EXIT[4*slot+1]))
     existing = {name: g["id"] for peer in peers for name, g in peer["groups"].items()}
     for name in req["group"]:
         if name not in existing:
@@ -62,7 +62,7 @@ def allocate(req, active):
             existing[name] = next(i for i in range(1, 255) if i not in ids)
         idx = existing[name]
         subnet = ip_network(f"{LAB[idx*256]}/24")
-        item["groups"][name] = dict(id=idx, dev=f"dsp{slot}g{idx}", bridge=f"dsb{idx}",
+        item["groups"][name] = dict(id=idx, dev=f"sb-p{slot}g{idx}", bridge=f"sb-br{idx}",
                                     addr=str(subnet[slot]), subnet=str(subnet))
     return item
 

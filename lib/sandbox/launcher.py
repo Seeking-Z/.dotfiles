@@ -129,6 +129,9 @@ def run(opts):
         del request["command"]
         (work / "request").write_text(json.dumps(request))
     try:
+        if opts.online or opts.lan or opts.group:
+            from network import authorize
+            authorize(BASE)
         if opts.share and (opts.online or opts.lan or opts.group):
             print("WARN 共享目录中可读取的数据可通过授权网络传输", file=sys.stderr)
         snapshot.prepare(work, prompt_label(request))

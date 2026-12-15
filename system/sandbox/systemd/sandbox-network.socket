@@ -1,0 +1,9 @@
+[Unit]
+Description=Sandbox network requests
+
+[Socket]
+ListenSequentialPacket=/run/sandbox-network/control
+DirectoryMode=0755
+SocketUser=@UID@
+SocketMode=0600
+RemoveOnStop=yes

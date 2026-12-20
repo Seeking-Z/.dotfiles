@@ -15,6 +15,7 @@ cliphist
 cmake
 curlie
 dkms
+dmidecode
 dnsmasq
 docker
 docker-buildx
@@ -90,6 +91,7 @@ sudo
 swappy
 swaync
 swtpm
+tcpdump
 telegram-desktop
 texinfo
 tldr

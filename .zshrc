@@ -95,6 +95,9 @@ TIMER_FORMAT='[%d]'
 # Prefer command history, then suggest matches from Zsh completion.
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
+# Keep virsh completion queries read-only to avoid Polkit prompts while typing.
+zstyle ':completion:*:virsh:*' command '-virsh() { command virsh --readonly "$@"; };'
+
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
